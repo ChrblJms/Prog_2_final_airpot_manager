@@ -1,42 +1,40 @@
 public class Seat {
 
-    private int row;
-    private char column;
-    private String seatCode;
-    private boolean isOccupied;
-    private String bookingId;
+    private final int row;      // 1-based
+    private final int column;   // 0 = A
+    private String occupantId;  // passenger id, null when free
 
-    public Seat(int row, char column) {
+    public Seat(int row, int column) {
         this.row = row;
         this.column = column;
-        this.seatCode = row + String.valueOf(column);
-        this.isOccupied = false;
-        this.bookingId = null;
+        this.occupantId = null;
     }
 
-    public String getSeatCode() {
-        return seatCode;
+    public int getRow() {
+        return row;
     }
 
-    public boolean isOccupied() {
-        return isOccupied;
+    public int getColumn() {
+        return column;
     }
 
-    public boolean assignBooking(String bookingId) {
-        if (isOccupied) {
-            return false;
-        }
-        this.bookingId = bookingId;
-        this.isOccupied = true;
-        return true;
+    public String getOccupantId() {
+        return occupantId;
     }
 
-    public void releaseSeat() {
-        this.bookingId = null;
-        this.isOccupied = false;
+    public String getLabel() {
+        return row + String.valueOf((char) ('A' + column));
     }
 
-    public String getDisplayLabel() {
-        return isOccupied ? "[X]" : "[" + seatCode + "]";
+    public boolean isFree() {
+        return occupantId == null;
+    }
+
+    public void occupy(String passengerId) {
+        this.occupantId = passengerId;
+    }
+
+    public void free() {
+        this.occupantId = null;
     }
 }

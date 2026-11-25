@@ -1,27 +1,20 @@
 public class CharterFlight extends Flight {
 
-    private String charterClientName;
-    private double flatGroupFee;
-    private String specialHandlingNotes;
+    private static final double CHARTER_GROUP_FEE = 900.00;
 
-    public CharterFlight(String flightId, Airline airline, String destination, Aircraft aircraft,
-                         int departureTime, double baseFare, String charterClientName,
-                         double flatGroupFee, String specialHandlingNotes) {
-        super(flightId, airline, destination, aircraft, departureTime, baseFare);
-        this.charterClientName = charterClientName;
-        this.flatGroupFee = flatGroupFee;
-        this.specialHandlingNotes = specialHandlingNotes;
+    /** The base price is stored but not used in the fare. */
+    public CharterFlight(String flightId, Airline airline, Aircraft aircraft, String destination,
+                         int departureMinute, double basePrice) {
+        super(flightId, airline, aircraft, destination, departureMinute, basePrice);
     }
 
-    /** Charters are billed as one flat fee for the whole group. */
     @Override
     public double calculateFare() {
-        return flatGroupFee;
+        return CHARTER_GROUP_FEE;
     }
 
     @Override
-    public String toCsv() {
-        return "CHARTER," + super.toCsv() + "," + CsvConvertible.clean(charterClientName) + ","
-                + flatGroupFee + "," + CsvConvertible.clean(specialHandlingNotes);
+    public String getFlightType() {
+        return "CHARTER";
     }
 }

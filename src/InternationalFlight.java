@@ -1,31 +1,19 @@
 public class InternationalFlight extends Flight {
 
-    private double internationalServiceFee;
-    private boolean passportRequired;
-    private String destinationCountry;
+    private static final double INTERNATIONAL_FEE = 50.00;
 
-    public InternationalFlight(String flightId, Airline airline, String destination,
-                               Aircraft aircraft, int departureTime, double baseFare,
-                               double internationalServiceFee, boolean passportRequired,
-                               String destinationCountry) {
-        super(flightId, airline, destination, aircraft, departureTime, baseFare);
-        this.internationalServiceFee = internationalServiceFee;
-        this.passportRequired = passportRequired;
-        this.destinationCountry = destinationCountry;
-    }
-
-    public boolean isPassportRequired() {
-        return passportRequired;
+    public InternationalFlight(String flightId, Airline airline, Aircraft aircraft, String destination,
+                               int departureMinute, double basePrice) {
+        super(flightId, airline, aircraft, destination, departureMinute, basePrice);
     }
 
     @Override
     public double calculateFare() {
-        return getBaseFare() + internationalServiceFee;
+        return basePrice + INTERNATIONAL_FEE;
     }
 
     @Override
-    public String toCsv() {
-        return "INTERNATIONAL," + super.toCsv() + "," + internationalServiceFee + ","
-                + passportRequired + "," + CsvConvertible.clean(destinationCountry);
+    public String getFlightType() {
+        return "INTERNATIONAL";
     }
 }

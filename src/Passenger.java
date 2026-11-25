@@ -1,18 +1,18 @@
 public class Passenger implements CsvConvertible {
 
-    private String passengerId;
-    private String fullName;
-    private String passportNumber;
+    private final String passengerId;
+    private final String fullName;
+    private final String passportNo;
     private String email;
-    private String phoneNumber;
+    private String phone;
 
-    public Passenger(String passengerId, String fullName, String passportNumber,
-                     String email, String phoneNumber) {
+    public Passenger(String passengerId, String fullName, String passportNo,
+                     String email, String phone) {
         this.passengerId = passengerId;
         this.fullName = fullName;
-        this.passportNumber = passportNumber;
+        this.passportNo = passportNo;
         this.email = email;
-        this.phoneNumber = phoneNumber;
+        this.phone = phone;
     }
 
     public String getPassengerId() {
@@ -23,23 +23,20 @@ public class Passenger implements CsvConvertible {
         return fullName;
     }
 
-    public boolean validateDetails() {
-        return passengerId != null && !passengerId.isBlank()
-                && fullName != null && !fullName.isBlank()
-                && passportNumber != null && !passportNumber.isBlank()
-                && email != null && email.contains("@")
-                && phoneNumber != null && !phoneNumber.isBlank();
+    public String getPassportNo() {
+        return passportNo;
     }
 
-    public void updateContactInfo(String email, String phone) {
-        this.email = email;
-        this.phoneNumber = phone;
+    public String getEmail() {
+        return email;
+    }
+
+    public String getPhone() {
+        return phone;
     }
 
     @Override
     public String toCsv() {
-        return CsvConvertible.clean(passengerId) + "," + CsvConvertible.clean(fullName) + ","
-                + CsvConvertible.clean(passportNumber) + "," + CsvConvertible.clean(email) + ","
-                + CsvConvertible.clean(phoneNumber);
+        return passengerId + "," + fullName + "," + passportNo + "," + email + "," + phone;
     }
 }

@@ -1,21 +1,34 @@
+import java.util.ArrayList;
+
 public class Booking implements CsvConvertible {
 
-    private String bookingId;
-    private Passenger passenger;
-    private Flight flight;
-    private String seatCode;
-    private double finalFare;
-    private boolean isActive;
-    private boolean isCheckedIn;
+    private final String bookingId;
+    private final Passenger passenger;
+    private final Flight flight;
+    private final Seat seat;
+    private final double fare;
+    private boolean active;
+    private boolean checkedIn;
+    private int checkInMinute;          // -1 when not checked in
+    private final ArrayList<Baggage> baggage = new ArrayList<>();
+    private BoardingPass boardingPass;
 
-    public Booking(String bookingId, Passenger passenger, Flight flight, String seatCode) {
+    /** A new active booking that is not checked in. */
+    public Booking(String bookingId, Passenger passenger, Flight flight, Seat seat, double fare) {
+        this(bookingId, passenger, flight, seat, fare, true, false, -1);
+    }
+
+    /** Used when loading from CSV. */
+    public Booking(String bookingId, Passenger passenger, Flight flight, Seat seat, double fare,
+                   boolean active, boolean checkedIn, int checkInMinute) {
         this.bookingId = bookingId;
         this.passenger = passenger;
         this.flight = flight;
-        this.seatCode = seatCode;
-        this.finalFare = flight.calculateFare();
-        this.isActive = true;
-        this.isCheckedIn = false;
+        this.seat = seat;
+        this.fare = fare;
+        this.active = active;
+        this.checkedIn = checkedIn;
+        this.checkInMinute = checkInMinute;
     }
 
     public String getBookingId() {
@@ -30,37 +43,62 @@ public class Booking implements CsvConvertible {
         return flight;
     }
 
-    public String getSeatCode() {
-        return seatCode;
+    public Seat getSeat() {
+        return seat;
     }
 
-    public double getFinalFare() {
-        return finalFare;
+    public double getFare() {
+        return fare;
     }
 
     public boolean isActive() {
-        return isActive;
+        return active;
     }
 
     public boolean isCheckedIn() {
-        return isCheckedIn;
+        return checkedIn;
     }
 
-    public void cancelBooking() {
-        this.isActive = false;
+    public int getCheckInMinute() {
+        return checkInMinute;
     }
 
-    public boolean markCheckedIn() {
-        if (!isActive || isCheckedIn) {
-            return false;
+    public ArrayList<Baggage> getBaggage() {
+        return baggage;
+    }
+
+    public BoardingPass getBoardingPass() {
+        return boardingPass;
+    }
+
+    /** Makes the booking inactive and frees its seat so it can be booked again. */
+    public void cancel() {
+        if (active) {
+            active = false;
+            seat.free();
         }
-        this.isCheckedIn = true;
-        return true;
     }
 
+    public void markCheckedIn(int minute, BoardingPass pass) {
+        this.checkedIn = true;
+        this.checkInMinute = minute;
+        this.boardingPass = pass;
+    }
+
+    public double getBaggageFees() {
+        double total = 0;
+        for (Baggage b : baggage) {
+            total += b.getExcessFee();
+        }
+        return total;
+    }
+
+    /** Columns: bookingId, passengerId, flightId, seatLabel, fare, active, checkedIn, checkInMinute. */
     @Override
     public String toCsv() {
         return bookingId + "," + passenger.getPassengerId() + "," + flight.getFlightId() + ","
-                + seatCode + "," + finalFare + "," + isActive + "," + isCheckedIn;
+                + seat.getLabel() + "," + CsvConvertible.money(fare) + ","
+                + (active ? "TRUE" : "FALSE") + "," + (checkedIn ? "TRUE" : "FALSE") + ","
+                + (checkInMinute < 0 ? "" : String.valueOf(checkInMinute));
     }
 }

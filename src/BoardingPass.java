@@ -1,50 +1,34 @@
-public class BoardingPass implements CsvConvertible {
+public class BoardingPass {
 
-    private String passId;
-    private Booking booking;
-    private int checkInTimeMinutes;
-    private int boardingTimeMinutes;
-    private String gateId;
-    private String seatCode;
+    private final Booking booking;
+    private final int checkInMinute;
+    private final int boardingMinute;
 
-    public BoardingPass(String passId, Booking booking, int checkInTimeMinutes,
-                        int boardingTimeMinutes, String gateId, String seatCode) {
-        this.passId = passId;
+    public BoardingPass(Booking booking, int checkInMinute, int boardingMinute) {
         this.booking = booking;
-        this.checkInTimeMinutes = checkInTimeMinutes;
-        this.boardingTimeMinutes = boardingTimeMinutes;
-        this.gateId = gateId;
-        this.seatCode = seatCode;
+        this.checkInMinute = checkInMinute;
+        this.boardingMinute = boardingMinute;
     }
 
-    public String getPassId() {
-        return passId;
+    public int getCheckInMinute() {
+        return checkInMinute;
     }
 
-    public Booking getBooking() {
-        return booking;
+    public int getBoardingMinute() {
+        return boardingMinute;
     }
 
-    public String generateFormattedPass() {
-        return "=== BOARDING PASS ===\n"
-                + "Pass ID:   " + passId + "\n"
-                + "Passenger: " + booking.getPassenger().getFullName() + "\n"
-                + "Flight:    " + booking.getFlight().getFlightId()
-                + " to " + booking.getFlight().getDestination() + "\n"
-                + "Gate:      " + gateId + "\n"
-                + "Seat:      " + seatCode + "\n"
-                + "Boarding:  " + boardingTimeMinutes + " min\n"
-                + "=====================";
-    }
-
-    public boolean isBoardingOpen(int currentTimeMinutes) {
-        return currentTimeMinutes >= boardingTimeMinutes
-                && currentTimeMinutes < booking.getFlight().getDepartureTime();
-    }
-
-    @Override
-    public String toCsv() {
-        return passId + "," + booking.getBookingId() + "," + checkInTimeMinutes + ","
-                + boardingTimeMinutes + "," + gateId + "," + seatCode;
+    public void print() {
+        Flight f = booking.getFlight();
+        String gate = f.getGate() == null ? "to be announced" : f.getGate().getLabel();
+        System.out.println("=== BOARDING PASS ===");
+        System.out.println("Passenger:  " + booking.getPassenger().getFullName());
+        System.out.println("Flight:     " + f.getFlightId() + " to " + f.getDestination());
+        System.out.println("Departure:  " + Times.format(f.getDepartureMinute()));
+        System.out.println("Check-in:   " + Times.format(checkInMinute));
+        System.out.println("Boarding:   " + Times.format(boardingMinute));
+        System.out.println("Gate:       " + gate);
+        System.out.println("Seat:       " + booking.getSeat().getLabel());
+        System.out.println("=====================");
     }
 }

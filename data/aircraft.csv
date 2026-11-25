@@ -1,0 +1,4 @@
+aircraftId,airlineId,model,kind,rows,seatsPerRow,cargoCapacityKg
+AC01,AL01,A320 Large,PASSENGER,10,4,
+AC02,AL01,A321 Wide,PASSENGER,6,6,
+AC03,AL02,Dash Mini,PASSENGER,2,2,

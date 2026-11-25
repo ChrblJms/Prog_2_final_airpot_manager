@@ -17,9 +17,24 @@ public class Input {
 
     private final Scanner scanner = new Scanner(System.in);
 
-    /** Reads one raw menu line. Throws NoSuchElementException when input has ended. */
-    public String menuChoice() {
+    /** Reads one raw line (menu choices, PIN). Throws NoSuchElementException when input has ended. */
+    public String line(String prompt) {
+        System.out.print(prompt);
         return scanner.nextLine().trim();
+    }
+
+    /** Yes/no question that cannot be cancelled. */
+    public boolean yesNo(String question) {
+        while (true) {
+            String answer = line(question + " (y/n): ").toLowerCase();
+            if (answer.equals("y") || answer.equals("yes")) {
+                return true;
+            }
+            if (answer.equals("n") || answer.equals("no")) {
+                return false;
+            }
+            System.out.println("Error: please answer y or n.");
+        }
     }
 
     /** Asks until the parser accepts the text. The parser throws IllegalArgumentException with the reason. */
@@ -39,10 +54,24 @@ public class Input {
         }
     }
 
+    /** Non-empty text without commas, double quotes or line breaks. */
     public String text(String field) {
         return ask(field, s -> {
             if (s.isEmpty()) {
                 throw new IllegalArgumentException("cannot be empty");
+            }
+            if (!CsvConvertible.isSafe(s)) {
+                throw new IllegalArgumentException("commas and quotes are not allowed");
+            }
+            return s;
+        });
+    }
+
+    /** Like text, but an empty answer is accepted and returned as "". */
+    public String optionalText(String field) {
+        return ask(field + " (Enter to skip)", s -> {
+            if (!CsvConvertible.isSafe(s)) {
+                throw new IllegalArgumentException("commas and quotes are not allowed");
             }
             return s;
         });
@@ -71,7 +100,7 @@ public class Input {
 
     public String email(String field) {
         return ask(field, s -> {
-            if (!s.matches("[^@\\s,]+@[^@\\s,]+\\.[^@\\s,]+")) {
+            if (!s.matches("[^@\\s,\"]+@[^@\\s,\"]+\\.[^@\\s,\"]+")) {
                 throw new IllegalArgumentException("'" + s + "' is not a valid email (example: name@mail.com)");
             }
             return s;

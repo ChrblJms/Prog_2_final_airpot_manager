@@ -1,53 +1,24 @@
-import java.util.ArrayList;
+public class Terminal {
 
-public class Terminal implements CsvConvertible {
+    private final String name;
+    private final Gate[] gates;
+    private final CheckInCounter[] counters;
 
-    private String terminalId;
-    private String terminalName;
-    private ArrayList<Gate> gates;
-    private ArrayList<CheckInCounter> counters;
-
-    public Terminal(String terminalId, String terminalName) {
-        this.terminalId = terminalId;
-        this.terminalName = terminalName;
-        this.gates = new ArrayList<>();
-        this.counters = new ArrayList<>();
+    public Terminal(String name, Gate[] gates, CheckInCounter[] counters) {
+        this.name = name;
+        this.gates = gates;
+        this.counters = counters;
     }
 
-    public String getTerminalId() {
-        return terminalId;
+    public String getName() {
+        return name;
     }
 
-    public String getTerminalName() {
-        return terminalName;
+    public Gate[] getGates() {
+        return gates;
     }
 
-    public ArrayList<Gate> getGates() { return gates; }
-
-    public void addGate(Gate gate) {
-        gates.add(gate);
-    }
-
-    public ArrayList<CheckInCounter> getCounters() {
+    public CheckInCounter[] getCounters() {
         return counters;
-    }
-
-    public void addCounter(CheckInCounter counter) {
-        counters.add(counter);
-    }
-
-    /** Returns the first gate free at the given departure time, or null. */
-    public Gate findAvailableGate(int departureTime) {
-        for (Gate g : gates) {
-            if (g.isWindowAvailable(departureTime)) {
-                return g;
-            }
-        }
-        return null;
-    }
-
-    @Override
-    public String toCsv() {
-        return terminalId + "," + CsvConvertible.clean(terminalName) + "," + gates.size() + "," + counters.size();
     }
 }

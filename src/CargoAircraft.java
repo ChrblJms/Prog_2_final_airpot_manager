@@ -1,31 +1,17 @@
 public class CargoAircraft extends Aircraft {
 
-    private double maxCargoWeightKg;
-    private double currentCargoWeightKg;
-    private int cargoCompartments;
+    private final double cargoCapacityKg;
 
-    public CargoAircraft(String aircraftId, String model, double maxCargoWeightKg,
-                         int cargoCompartments) {
-        super(aircraftId, model);
-        this.maxCargoWeightKg = maxCargoWeightKg;
-        this.currentCargoWeightKg = 0;
-        this.cargoCompartments = cargoCompartments;
-    }
-
-    public boolean canLoadWeight(double weight) {
-        return weight > 0 && currentCargoWeightKg + weight <= maxCargoWeightKg;
-    }
-
-    public boolean addCargoLoad(double weight) {
-        if (!canLoadWeight(weight)) {
-            return false;
+    public CargoAircraft(String aircraftId, String airlineId, String model, double cargoCapacityKg) {
+        super(aircraftId, airlineId, model);
+        if (!(cargoCapacityKg > 0)) {
+            throw new IllegalArgumentException("cargo capacity must be above 0 kg");
         }
-        currentCargoWeightKg += weight;
-        return true;
+        this.cargoCapacityKg = cargoCapacityKg;
     }
 
-    public double getRemainingCapacityKg() {
-        return maxCargoWeightKg - currentCargoWeightKg;
+    public double getCargoCapacityKg() {
+        return cargoCapacityKg;
     }
 
     /** Cargo aircraft carry no passengers. */
@@ -36,7 +22,7 @@ public class CargoAircraft extends Aircraft {
 
     @Override
     public String toCsv() {
-        return "CARGO," + getAircraftId() + "," + CsvConvertible.clean(getModel()) + "," + maxCargoWeightKg + ","
-                + currentCargoWeightKg + "," + cargoCompartments;
+        return aircraftId + "," + airlineId + "," + model + ",CARGO,,,"
+                + CsvConvertible.money(cargoCapacityKg);
     }
 }

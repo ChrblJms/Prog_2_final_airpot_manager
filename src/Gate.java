@@ -2,66 +2,70 @@ import java.util.ArrayList;
 
 public class Gate implements CsvConvertible {
 
-    /** Minutes a gate must be free around a departure time. */
-    private static final int TURNAROUND_MINUTES = 30;
+    /** A gate is occupied from (departure - 30) up to, but not including, the departure. */
+    public static final int OCCUPANCY_MINUTES = 30;
 
-    private String gateId;
-    private String terminalId;
-    private boolean isAvailable;
-    private ArrayList<Flight> assignedFlights;
+    private final String gateId;
+    private final String terminalName;
+    private final String label;
+    private final ArrayList<Flight> flights = new ArrayList<>();
 
-    public Gate(String gateId, String terminalId) {
+    public Gate(String gateId, String terminalName, String label) {
         this.gateId = gateId;
-        this.terminalId = terminalId;
-        this.isAvailable = true;
-        this.assignedFlights = new ArrayList<>();
+        this.terminalName = terminalName;
+        this.label = label;
     }
 
     public String getGateId() {
         return gateId;
     }
 
-    public String getTerminalId() {
-        return terminalId;
+    public String getTerminalName() {
+        return terminalName;
     }
 
-    public boolean isAvailable() {
-        return isAvailable;
+    public String getLabel() {
+        return label;
     }
 
-    public ArrayList<Flight> getAssignedFlights() {
-        return assignedFlights;
+    public ArrayList<Flight> getFlights() {
+        return flights;
     }
 
-    public boolean isWindowAvailable(int departureTime) {
-        for (Flight f : assignedFlights) {
-            if (Math.abs(f.getDepartureTime() - departureTime) < TURNAROUND_MINUTES) {
+    /** True if no assigned flight's interval overlaps [start, end). Touching intervals do not overlap. */
+    public boolean isFree(int start, int end) {
+        return isFree(start, end, null);
+    }
+
+    /** Same as isFree(start, end) but ignores one flight (used when that flight itself is being changed). */
+    public boolean isFree(int start, int end, Flight ignore) {
+        for (Flight f : flights) {
+            if (f == ignore) {
+                continue;
+            }
+            int fs = f.getDepartureMinute() - OCCUPANCY_MINUTES;
+            int fe = f.getDepartureMinute();
+            if (start < fe && fs < end) {
                 return false;
             }
         }
         return true;
     }
 
-    public boolean assignFlight(Flight flight) {
-        if (!isWindowAvailable(flight.getDepartureTime())) {
-            return false;
+    /** Called by Flight.assignGate only. */
+    void attach(Flight flight) {
+        if (!flights.contains(flight)) {
+            flights.add(flight);
         }
-        assignedFlights.add(flight);
-        flight.setGate(this);
-        isAvailable = false;
-        return true;
     }
 
-    public boolean releaseFlight(String flightId) {
-        boolean removed = assignedFlights.removeIf(f -> f.getFlightId().equals(flightId));
-        if (removed) {
-            isAvailable = assignedFlights.isEmpty();
-        }
-        return removed;
+    /** Called by Flight.assignGate only. */
+    void detach(Flight flight) {
+        flights.remove(flight);
     }
 
     @Override
     public String toCsv() {
-        return gateId + "," + terminalId + "," + isAvailable + "," + assignedFlights.size();
+        return gateId + "," + terminalName + "," + label;
     }
 }

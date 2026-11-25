@@ -2,22 +2,21 @@ import java.util.ArrayList;
 
 public class Airline implements CsvConvertible {
 
-    private String airlineCode;
-    private String airlineName;
-    private ArrayList<Aircraft> fleet;
+    private final String airlineId;
+    private final String name;
+    private final ArrayList<Aircraft> fleet = new ArrayList<>();
 
-    public Airline(String airlineCode, String airlineName) {
-        this.airlineCode = airlineCode;
-        this.airlineName = airlineName;
-        this.fleet = new ArrayList<>();
+    public Airline(String airlineId, String name) {
+        this.airlineId = airlineId;
+        this.name = name;
     }
 
-    public String getAirlineCode() {
-        return airlineCode;
+    public String getAirlineId() {
+        return airlineId;
     }
 
-    public String getAirlineName() {
-        return airlineName;
+    public String getName() {
+        return name;
     }
 
     public ArrayList<Aircraft> getFleet() {
@@ -28,21 +27,8 @@ public class Airline implements CsvConvertible {
         fleet.add(aircraft);
     }
 
-    public boolean removeAircraft(String aircraftId) {
-        return fleet.removeIf(a -> a.getAircraftId().equals(aircraftId));
-    }
-
-    public Aircraft findAircraftById(String aircraftId) {
-        for (Aircraft a : fleet) {
-            if (a.getAircraftId().equals(aircraftId)) {
-                return a;
-            }
-        }
-        return null;
-    }
-
     @Override
     public String toCsv() {
-        return airlineCode + "," + CsvConvertible.clean(airlineName) + "," + fleet.size();
+        return airlineId + "," + name;
     }
 }
