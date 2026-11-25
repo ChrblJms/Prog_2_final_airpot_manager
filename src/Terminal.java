@@ -28,6 +28,10 @@ public class Terminal implements CsvConvertible {
         gates.add(gate);
     }
 
+    public ArrayList<CheckInCounter> getCounters() {
+        return counters;
+    }
+
     public void addCounter(CheckInCounter counter) {
         counters.add(counter);
     }

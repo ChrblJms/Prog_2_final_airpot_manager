@@ -1,4 +1,3 @@
-import java.util.ArrayList;
 import java.util.Scanner;
 
 /**
@@ -11,12 +10,20 @@ public class AirportApp {
     private static AirportManager manager;
     private static CsvManager csv;
     private static CheckInCounter counter;
-    private static final ArrayList<Baggage> baggage = new ArrayList<>();
     private static int nextBookingNumber = 1;
 
     public static void main(String[] args) {
         System.out.println("Airport Management System starting...");
-        setup();
+        airport = new Airport("BEY", "Beirut Airport", 10);
+        manager = new AirportManager(airport);
+        csv = new CsvManager(airport, manager);
+
+        if (!csv.loadAll()) {
+            System.out.println("No saved data, starting with demo data.");
+            setup();
+        }
+        counter = airport.getTerminals().get(0).getCounters().get(0);
+        nextBookingNumber = manager.getBookings().size() + 1;
 
         Scanner in = new Scanner(System.in);
         boolean running = true;
@@ -28,28 +35,25 @@ public class AirportApp {
                 case "2" -> bookPassenger(in);
                 case "3" -> checkIn(in);
                 case "4" -> advanceTime(in);
-                case "5" -> manager.generateReport(baggage).printFinancialSummary();
+                case "5" -> manager.generateReport(manager.getBaggage()).printFinancialSummary();
                 case "6" -> csv.saveAll();
                 case "0" -> running = false;
                 default -> System.out.println("Unknown option.");
             }
         }
+        csv.saveAll();
         System.out.println("Goodbye.");
     }
 
     private static void setup() {
-        airport = new Airport("BEY", "Beirut Airport", 10);
         Terminal terminal = new Terminal("T1", "Main Terminal");
         terminal.addGate(new Gate("G1", "T1"));
         terminal.addGate(new Gate("G2", "T1"));
+        terminal.addCounter(new CheckInCounter("C1", "T1"));
         airport.addTerminal(terminal);
 
-        manager = new AirportManager(airport);
-        csv = new CsvManager(airport);
-        counter = new CheckInCounter("C1", "T1");
-        terminal.addCounter(counter);
-
         Airline airline = new Airline("LB", "Cedar Air");
+        manager.addAirline(airline);
         PassengerAircraft plane = new PassengerAircraft("A1", "A320", 10, 6, true);
         airline.addAircraft(plane);
 
@@ -71,7 +75,7 @@ public class AirportApp {
     }
 
     private static void showDepartureBoard() {
-        OperationalReport report = manager.generateReport(baggage);
+        OperationalReport report = manager.generateReport(manager.getBaggage());
         System.out.print(report.formatDepartureBoard(manager.getSortedFlights()));
     }
 
@@ -149,7 +153,7 @@ public class AirportApp {
             return;
         }
         Baggage bag = new Baggage("BG" + booking.getBookingId(), booking.getBookingId(), weight, 23, 10);
-        baggage.add(bag);
+        manager.getBaggage().add(bag);
         System.out.println(pass.generateFormattedPass());
         if (bag.calculateExcessFee() > 0) {
             System.out.printf("Excess baggage fee: %.2f%n", bag.calculateExcessFee());

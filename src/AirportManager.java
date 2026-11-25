@@ -6,11 +6,27 @@ public class AirportManager {
     private Airport airport;
     private ArrayList<Flight> flights;
     private ArrayList<Booking> bookings;
+    private ArrayList<Airline> airlines;
+    private ArrayList<Baggage> baggage;
 
     public AirportManager(Airport airport) {
         this.airport = airport;
         this.flights = new ArrayList<>();
         this.bookings = new ArrayList<>();
+        this.airlines = new ArrayList<>();
+        this.baggage = new ArrayList<>();
+    }
+
+    public ArrayList<Airline> getAirlines() {
+        return airlines;
+    }
+
+    public ArrayList<Baggage> getBaggage() {
+        return baggage;
+    }
+
+    public void addAirline(Airline airline) {
+        airlines.add(airline);
     }
 
     public ArrayList<Flight> getFlights() {

@@ -20,6 +20,10 @@ public class Airline implements CsvConvertible {
         return airlineName;
     }
 
+    public ArrayList<Aircraft> getFleet() {
+        return fleet;
+    }
+
     public void addAircraft(Aircraft aircraft) {
         fleet.add(aircraft);
     }
