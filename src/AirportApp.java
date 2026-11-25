@@ -213,6 +213,12 @@ public class AirportApp {
             System.out.println("Error in Booking id: " + booking.getBookingId() + " is already checked in.");
             return;
         }
+        FlightStatus status = booking.getFlight().getStatus();
+        if (status == FlightStatus.DEPARTED || status == FlightStatus.CANCELLED) {
+            System.out.println("Error in Booking id: flight " + booking.getFlight().getFlightId()
+                    + " is " + status + ", check-in is closed.");
+            return;
+        }
         double weight = in.decimal("Baggage weight (kg)", 0, 100);
         counter.openCounter(booking.getFlight().getAirline().getAirlineCode());
         BoardingPass pass = counter.processPassengerCheckIn(booking, weight);

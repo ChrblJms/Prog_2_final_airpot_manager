@@ -41,6 +41,9 @@ public class CheckInCounter implements CsvConvertible {
             return null;
         }
         Flight flight = booking.getFlight();
+        if (flight.getStatus() == FlightStatus.DEPARTED || flight.getStatus() == FlightStatus.CANCELLED) {
+            return null;
+        }
         if (!flight.getAirline().getAirlineCode().equals(assignedAirlineCode)) {
             return null;
         }
@@ -51,8 +54,8 @@ public class CheckInCounter implements CsvConvertible {
         return new BoardingPass(
                 "BP-" + booking.getBookingId(),
                 booking,
-                flight.getDepartureTime() - CHECK_IN_LEAD_MINUTES,
-                flight.getDepartureTime() - BOARDING_LEAD_MINUTES,
+                Math.max(0, flight.getDepartureTime() - CHECK_IN_LEAD_MINUTES),
+                Math.max(0, flight.getDepartureTime() - BOARDING_LEAD_MINUTES),
                 gateId,
                 booking.getSeatCode());
     }
