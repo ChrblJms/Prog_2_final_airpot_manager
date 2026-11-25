@@ -1,5 +1,5 @@
 import java.util.ArrayList;
-import java.util.Scanner;
+import java.util.NoSuchElementException;
 
 /**
  * Entry point of the Airport Management System.
@@ -11,6 +11,7 @@ public class AirportApp {
     private static AirportManager manager;
     private static CsvManager csv;
     private static CheckInCounter counter;
+    private static final Input in = new Input();
     private static int nextBookingNumber = 1;
 
     public static void main(String[] args) {
@@ -26,27 +27,47 @@ public class AirportApp {
         counter = airport.getTerminals().get(0).getCounters().get(0);
         nextBookingNumber = manager.getBookings().size() + 1;
 
-        Scanner in = new Scanner(System.in);
-        boolean running = true;
-        while (running) {
-            printMenu();
-            String choice = in.nextLine().trim();
-            switch (choice) {
-                case "1" -> showDepartureBoard();
-                case "2" -> bookPassenger(in);
-                case "3" -> checkIn(in);
-                case "4" -> advanceTime(in);
-                case "5" -> manager.generateReport(manager.getBaggage()).printFinancialSummary();
-                case "6" -> csv.saveAll();
-                case "7" -> addFlight(in);
-                case "8" -> cancelBooking(in);
-                case "9" -> showManifest(in);
-                case "0" -> running = false;
-                default -> System.out.println("Unknown option.");
+        try {
+            boolean running = true;
+            while (running) {
+                printMenu();
+                String choice = in.menuChoice();
+                switch (choice) {
+                    case "1" -> run("Departure board", AirportApp::showDepartureBoard);
+                    case "2" -> run("Book a passenger", AirportApp::bookPassenger);
+                    case "3" -> run("Check in a passenger", AirportApp::checkIn);
+                    case "4" -> run("Advance time", AirportApp::advanceTime);
+                    case "5" -> run("Financial summary",
+                            () -> manager.generateReport(manager.getBaggage()).printFinancialSummary());
+                    case "6" -> run("Save to CSV", () -> csv.saveAll());
+                    case "7" -> run("Add a flight", AirportApp::addFlight);
+                    case "8" -> run("Cancel a booking", AirportApp::cancelBooking);
+                    case "9" -> run("Passenger manifest", AirportApp::showManifest);
+                    case "0" -> running = false;
+                    default -> System.out.println("Error in menu: '" + choice
+                            + "' is not an option, choose 0-9.");
+                }
             }
+        } catch (NoSuchElementException e) {
+            System.out.println();
+            System.out.println("Input closed, saving and exiting.");
         }
         csv.saveAll();
         System.out.println("Goodbye.");
+    }
+
+    /** Runs one menu action and reports which action failed instead of crashing. */
+    private static void run(String action, Runnable task) {
+        try {
+            task.run();
+        } catch (Input.Cancelled e) {
+            System.out.println(action + " cancelled, back to the menu.");
+        } catch (NoSuchElementException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            System.out.println("Error in '" + action + "': " + e.getClass().getSimpleName()
+                    + (e.getMessage() == null ? "" : " - " + e.getMessage()));
+        }
     }
 
     private static void setup() {
@@ -78,13 +99,11 @@ public class AirportApp {
         System.out.println("8. Cancel a booking");
         System.out.println("9. Passenger manifest");
         System.out.println("0. Exit (saves automatically)");
+        System.out.println("(type 'cancel' at any prompt to go back)");
         System.out.print("> ");
     }
 
-    private static void showDepartureBoard() {
-        OperationalReport report = manager.generateReport(manager.getBaggage());
-        System.out.print(report.formatDepartureBoard(manager.getSortedFlights()));
-    }
+    // ---- lookups -------------------------------------------------------
 
     private static Flight findFlight(String flightId) {
         for (Flight f : manager.getFlights()) {
@@ -104,59 +123,101 @@ public class AirportApp {
         return null;
     }
 
-    private static void bookPassenger(Scanner in) {
-        System.out.print("Flight id: ");
-        Flight flight = findFlight(in.nextLine().trim());
-        if (flight == null) {
-            System.out.println("No such flight.");
+    private static Flight askFlight() {
+        return in.ask("Flight id", s -> {
+            Flight f = findFlight(s);
+            if (f == null) {
+                StringBuilder ids = new StringBuilder();
+                for (Flight x : manager.getFlights()) {
+                    ids.append(ids.length() == 0 ? "" : ", ").append(x.getFlightId());
+                }
+                throw new IllegalArgumentException("no flight '" + s + "'. Available: " + ids);
+            }
+            return f;
+        });
+    }
+
+    private static Booking askBooking() {
+        return in.ask("Booking id", s -> {
+            Booking b = findBooking(s);
+            if (b == null) {
+                throw new IllegalArgumentException("no booking '" + s + "'");
+            }
+            return b;
+        });
+    }
+
+    private static String askSeat(Flight flight) {
+        Seat[][] map = flight.getSeatMap();
+        return in.ask("Seat (e.g. 1A)", s -> {
+            String code = s.toUpperCase();
+            if (!code.matches("[0-9]{1,3}[A-Z]")) {
+                throw new IllegalArgumentException("'" + s + "' is not a seat code, use a row number "
+                        + "and a letter like 1A");
+            }
+            for (Seat[] row : map) {
+                for (Seat seat : row) {
+                    if (seat.getSeatCode().equals(code)) {
+                        if (seat.isOccupied()) {
+                            throw new IllegalArgumentException("seat " + code + " is already taken");
+                        }
+                        return code;
+                    }
+                }
+            }
+            throw new IllegalArgumentException("seat " + code + " does not exist on "
+                    + flight.getFlightId() + " (rows 1-" + map.length + ", seats A-"
+                    + (char) ('A' + map[0].length - 1) + ")");
+        });
+    }
+
+    // ---- actions -------------------------------------------------------
+
+    private static void showDepartureBoard() {
+        OperationalReport report = manager.generateReport(manager.getBaggage());
+        System.out.print(report.formatDepartureBoard(manager.getSortedFlights()));
+    }
+
+    private static void bookPassenger() {
+        Flight flight = askFlight();
+        if (flight.getSeatMap().length == 0) {
+            System.out.println("Error in Flight id: " + flight.getFlightId()
+                    + " has no passenger seats (cargo aircraft).");
             return;
         }
-        System.out.print("Full name: ");
-        String name = in.nextLine().trim();
-        System.out.print("Passport number: ");
-        String passport = in.nextLine().trim();
-        System.out.print("Email: ");
-        String email = in.nextLine().trim();
-        System.out.print("Phone: ");
-        String phone = in.nextLine().trim();
-        System.out.print("Seat (e.g. 1A): ");
-        String seat = in.nextLine().trim().toUpperCase();
+        String name = in.name("Full name");
+        String passport = in.passport("Passport number");
+        String email = in.email("Email");
+        String phone = in.phone("Phone");
+        String seat = askSeat(flight);
 
         String bookingId = "B" + nextBookingNumber;
         Passenger passenger = new Passenger("P" + nextBookingNumber, name, passport, email, phone);
-        if (!passenger.validateDetails()) {
-            System.out.println("Invalid passenger details.");
-            return;
-        }
         int before = manager.getBookings().size();
         manager.createBooking(new Booking(bookingId, passenger, flight, seat));
         if (manager.getBookings().size() == before) {
-            System.out.println("Seat " + seat + " is invalid or already taken.");
+            System.out.println("Error in Seat: " + seat + " could not be assigned, booking not made.");
             return;
         }
         nextBookingNumber++;
         System.out.println("Booked " + bookingId + " for " + name + ", seat " + seat);
     }
 
-    private static void checkIn(Scanner in) {
-        System.out.print("Booking id: ");
-        Booking booking = findBooking(in.nextLine().trim());
-        if (booking == null) {
-            System.out.println("No such booking.");
+    private static void checkIn() {
+        Booking booking = askBooking();
+        if (!booking.isActive()) {
+            System.out.println("Error in Booking id: " + booking.getBookingId() + " was cancelled.");
             return;
         }
-        System.out.print("Baggage weight (kg): ");
-        double weight;
-        try {
-            weight = Double.parseDouble(in.nextLine().trim());
-        } catch (NumberFormatException e) {
-            System.out.println("Not a number.");
+        if (booking.isCheckedIn()) {
+            System.out.println("Error in Booking id: " + booking.getBookingId() + " is already checked in.");
             return;
         }
+        double weight = in.decimal("Baggage weight (kg)", 0, 100);
         counter.openCounter(booking.getFlight().getAirline().getAirlineCode());
         BoardingPass pass = counter.processPassengerCheckIn(booking, weight);
         if (pass == null) {
-            System.out.println("Check-in failed (cancelled or already checked in).");
+            System.out.println("Error in check-in: the counter refused " + booking.getBookingId() + ".");
             return;
         }
         Baggage bag = new Baggage("BG" + booking.getBookingId(), booking.getBookingId(), weight, 23, 10);
@@ -167,81 +228,64 @@ public class AirportApp {
         }
     }
 
-    private static void addFlight(Scanner in) {
+    private static void addFlight() {
+        if (manager.getAirlines().isEmpty() || manager.getAirlines().get(0).getFleet().isEmpty()) {
+            System.out.println("Error in Add a flight: there is no airline with an aircraft.");
+            return;
+        }
         Airline airline = manager.getAirlines().get(0);
-        if (airline.getFleet().isEmpty()) {
-            System.out.println("The airline has no aircraft.");
-            return;
-        }
         Aircraft aircraft = airline.getFleet().get(0);
-        try {
-            System.out.print("Type (1=domestic, 2=international, 3=charter): ");
-            String type = in.nextLine().trim();
-            System.out.print("Flight id: ");
-            String id = in.nextLine().trim();
-            if (findFlight(id) != null || id.isEmpty()) {
-                System.out.println("Flight id is empty or already used.");
-                return;
-            }
-            System.out.print("Destination: ");
-            String destination = in.nextLine().trim();
-            System.out.print("Departure minute: ");
-            int departure = Integer.parseInt(in.nextLine().trim());
-            System.out.print("Base fare: ");
-            double fare = Double.parseDouble(in.nextLine().trim());
 
-            Flight flight;
-            switch (type) {
-                case "1" -> {
-                    System.out.print("Domestic tax rate (e.g. 0.10): ");
-                    double tax = Double.parseDouble(in.nextLine().trim());
-                    flight = new DomesticFlight(id, airline, destination, aircraft, departure, fare, "LB", tax);
-                }
-                case "2" -> {
-                    System.out.print("International service fee: ");
-                    double fee = Double.parseDouble(in.nextLine().trim());
-                    System.out.print("Destination country: ");
-                    String country = in.nextLine().trim();
-                    flight = new InternationalFlight(id, airline, destination, aircraft, departure, fare, fee, true, country);
-                }
-                case "3" -> {
-                    System.out.print("Client name: ");
-                    String client = in.nextLine().trim();
-                    System.out.print("Flat group fee: ");
-                    double fee = Double.parseDouble(in.nextLine().trim());
-                    System.out.print("Handling notes: ");
-                    String notes = in.nextLine().trim();
-                    flight = new CharterFlight(id, airline, destination, aircraft, departure, fare, client, fee, notes);
-                }
-                default -> {
-                    System.out.println("Unknown type.");
-                    return;
-                }
+        int type = in.integer("Type (1=domestic, 2=international, 3=charter)", 1, 3);
+        String id = in.ask("Flight id", s -> {
+            if (s.isEmpty() || !s.matches("[A-Za-z0-9-]+")) {
+                throw new IllegalArgumentException("use letters, digits or - only, e.g. LB300");
             }
-            manager.scheduleFlight(flight);
-            String gate = flight.getGate() == null ? "no free gate" : "gate " + flight.getGate().getGateId();
-            System.out.println("Added " + id + " (" + gate + ")");
-        } catch (NumberFormatException e) {
-            System.out.println("Not a number, flight not added.");
+            if (findFlight(s) != null) {
+                throw new IllegalArgumentException("'" + s + "' is already used");
+            }
+            return s.toUpperCase();
+        });
+        String destination = in.name("Destination");
+        int departure = in.integer("Departure minute", airport.getCurrentOperatingMinute(), 100000);
+        double fare = in.decimal("Base fare", 0, 1_000_000);
+
+        Flight flight;
+        switch (type) {
+            case 1 -> {
+                double tax = in.decimal("Domestic tax rate (0 to 1, e.g. 0.10)", 0, 1);
+                flight = new DomesticFlight(id, airline, destination, aircraft, departure, fare, "LB", tax);
+            }
+            case 2 -> {
+                double fee = in.decimal("International service fee", 0, 1_000_000);
+                String country = in.name("Destination country");
+                flight = new InternationalFlight(id, airline, destination, aircraft, departure, fare,
+                        fee, true, country);
+            }
+            default -> {
+                String client = in.name("Client name");
+                double fee = in.decimal("Flat group fee", 0, 10_000_000);
+                String notes = in.text("Handling notes");
+                flight = new CharterFlight(id, airline, destination, aircraft, departure, fare,
+                        client, fee, notes);
+            }
         }
+        manager.scheduleFlight(flight);
+        String gate = flight.getGate() == null ? "no free gate" : "gate " + flight.getGate().getGateId();
+        System.out.println("Added " + id + " (" + gate + ")");
     }
 
-    private static void cancelBooking(Scanner in) {
-        System.out.print("Booking id: ");
-        if (manager.cancelBooking(in.nextLine().trim())) {
-            System.out.println("Booking cancelled and seat released.");
-        } else {
-            System.out.println("No active booking with that id.");
-        }
-    }
-
-    private static void showManifest(Scanner in) {
-        System.out.print("Flight id: ");
-        Flight flight = findFlight(in.nextLine().trim());
-        if (flight == null) {
-            System.out.println("No such flight.");
+    private static void cancelBooking() {
+        Booking booking = askBooking();
+        if (!manager.cancelBooking(booking.getBookingId())) {
+            System.out.println("Error in Booking id: " + booking.getBookingId() + " is already cancelled.");
             return;
         }
+        System.out.println("Booking cancelled and seat released.");
+    }
+
+    private static void showManifest() {
+        Flight flight = askFlight();
         ArrayList<Booking> forFlight = new ArrayList<>();
         for (Booking b : manager.getBookings()) {
             if (b.getFlight() == flight) {
@@ -252,12 +296,7 @@ public class AirportApp {
                 .formatPassengerManifest(flight, forFlight));
     }
 
-    private static void advanceTime(Scanner in) {
-        System.out.print("Minutes to advance: ");
-        try {
-            airport.advanceTime(Integer.parseInt(in.nextLine().trim()));
-        } catch (NumberFormatException e) {
-            System.out.println("Not a number.");
-        }
+    private static void advanceTime() {
+        airport.advanceTime(in.integer("Minutes to advance", 1, 100000));
     }
 }
