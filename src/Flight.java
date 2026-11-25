@@ -85,7 +85,7 @@ public abstract class Flight implements CsvConvertible, ComparableFlight {
 
     @Override
     public String toCsv() {
-        return flightId + "," + airline.getAirlineCode() + "," + destination + ","
+        return flightId + "," + airline.getAirlineCode() + "," + CsvConvertible.clean(destination) + ","
                 + aircraft.getAircraftId() + "," + departureTime + "," + baseFare + "," + status;
     }
 }

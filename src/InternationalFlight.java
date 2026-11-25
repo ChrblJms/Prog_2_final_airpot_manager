@@ -26,6 +26,6 @@ public class InternationalFlight extends Flight {
     @Override
     public String toCsv() {
         return "INTERNATIONAL," + super.toCsv() + "," + internationalServiceFee + ","
-                + passportRequired + "," + destinationCountry;
+                + passportRequired + "," + CsvConvertible.clean(destinationCountry);
     }
 }

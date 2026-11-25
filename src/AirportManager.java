@@ -87,17 +87,52 @@ public class AirportManager {
                 revenue += b.getFinalFare();
             }
         }
-        int occupied = active;
-        int capacity = 0;
+        // Average of each passenger flight's own occupancy.
+        double occupancySum = 0;
+        int passengerFlights = 0;
         for (Flight f : flights) {
-            capacity += f.getAircraft().getCapacity();
+            int capacity = f.getAircraft().getCapacity();
+            if (capacity > 0) {
+                passengerFlights++;
+                occupancySum += report.calculateOccupancyPercentage(countOccupied(f), capacity);
+            }
         }
+        double averageOccupancy = passengerFlights == 0 ? 0 : occupancySum / passengerFlights;
         double fees = 0;
         for (Baggage bag : baggage) {
             fees += bag.calculateExcessFee();
         }
-        report.setTotals(flights.size(), active,
-                report.calculateOccupancyPercentage(occupied, capacity), revenue, fees);
+        report.setTotals(flights.size(), active, averageOccupancy, revenue, fees);
         return report;
+    }
+
+    private int countOccupied(Flight flight) {
+        int count = 0;
+        for (Seat[] row : flight.getSeatMap()) {
+            for (Seat seat : row) {
+                if (seat.isOccupied()) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    /** Cancels the booking and frees its seat. Returns false if not found or already cancelled. */
+    public boolean cancelBooking(String bookingId) {
+        for (Booking b : bookings) {
+            if (b.getBookingId().equalsIgnoreCase(bookingId) && b.isActive()) {
+                b.cancelBooking();
+                for (Seat[] row : b.getFlight().getSeatMap()) {
+                    for (Seat seat : row) {
+                        if (seat.getSeatCode().equals(b.getSeatCode())) {
+                            seat.releaseSeat();
+                        }
+                    }
+                }
+                return true;
+            }
+        }
+        return false;
     }
 }

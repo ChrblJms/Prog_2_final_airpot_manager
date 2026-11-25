@@ -38,6 +38,8 @@ public class Passenger implements CsvConvertible {
 
     @Override
     public String toCsv() {
-        return passengerId + "," + fullName + "," + passportNumber + "," + email + "," + phoneNumber;
+        return CsvConvertible.clean(passengerId) + "," + CsvConvertible.clean(fullName) + ","
+                + CsvConvertible.clean(passportNumber) + "," + CsvConvertible.clean(email) + ","
+                + CsvConvertible.clean(phoneNumber);
     }
 }

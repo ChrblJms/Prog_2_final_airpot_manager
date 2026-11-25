@@ -43,6 +43,6 @@ public class Airline implements CsvConvertible {
 
     @Override
     public String toCsv() {
-        return airlineCode + "," + airlineName + "," + fleet.size();
+        return airlineCode + "," + CsvConvertible.clean(airlineName) + "," + fleet.size();
     }
 }

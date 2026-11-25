@@ -37,7 +37,7 @@ public class PassengerAircraft extends Aircraft {
 
     @Override
     public String toCsv() {
-        return "PASSENGER," + getAircraftId() + "," + getModel() + "," + rows + "," + columns
+        return "PASSENGER," + getAircraftId() + "," + CsvConvertible.clean(getModel()) + "," + rows + "," + columns
                 + "," + hasBusinessClass;
     }
 }

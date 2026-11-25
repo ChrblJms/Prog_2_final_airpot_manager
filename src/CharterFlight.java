@@ -21,7 +21,7 @@ public class CharterFlight extends Flight {
 
     @Override
     public String toCsv() {
-        return "CHARTER," + super.toCsv() + "," + charterClientName + "," + flatGroupFee + ","
-                + specialHandlingNotes;
+        return "CHARTER," + super.toCsv() + "," + CsvConvertible.clean(charterClientName) + ","
+                + flatGroupFee + "," + CsvConvertible.clean(specialHandlingNotes);
     }
 }

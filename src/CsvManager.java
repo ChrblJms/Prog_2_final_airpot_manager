@@ -169,7 +169,7 @@ public class CsvManager {
         Booking booking = new Booking(p[1], passenger, findFlight(p[3]), p[4]);
         manager.createBooking(booking);
         if (!Boolean.parseBoolean(p[6])) {
-            booking.cancelBooking();
+            manager.cancelBooking(booking.getBookingId());
         }
         if (Boolean.parseBoolean(p[7])) {
             booking.markCheckedIn();

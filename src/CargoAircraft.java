@@ -36,7 +36,7 @@ public class CargoAircraft extends Aircraft {
 
     @Override
     public String toCsv() {
-        return "CARGO," + getAircraftId() + "," + getModel() + "," + maxCargoWeightKg + ","
+        return "CARGO," + getAircraftId() + "," + CsvConvertible.clean(getModel()) + "," + maxCargoWeightKg + ","
                 + currentCargoWeightKg + "," + cargoCompartments;
     }
 }

@@ -48,6 +48,6 @@ public class Terminal implements CsvConvertible {
 
     @Override
     public String toCsv() {
-        return terminalId + "," + terminalName + "," + gates.size() + "," + counters.size();
+        return terminalId + "," + CsvConvertible.clean(terminalName) + "," + gates.size() + "," + counters.size();
     }
 }

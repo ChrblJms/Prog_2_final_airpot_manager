@@ -88,6 +88,6 @@ public class Airport implements CsvConvertible {
 
     @Override
     public String toCsv() {
-        return airportCode + "," + airportName + "," + currentOperatingMinute + "," + terminals.size();
+        return airportCode + "," + CsvConvertible.clean(airportName) + "," + currentOperatingMinute + "," + terminals.size();
     }
 }
