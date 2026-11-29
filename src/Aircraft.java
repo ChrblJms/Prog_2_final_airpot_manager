@@ -1,8 +1,8 @@
 public abstract class Aircraft implements CsvConvertible {
 
-    protected String aircraftId;
-    protected String airlineId;
-    protected String model;
+    private String aircraftId;
+    private String airlineId;
+    private String model;
 
     public Aircraft(String aircraftId, String airlineId, String model) {
         this.aircraftId = aircraftId;
@@ -11,20 +11,23 @@ public abstract class Aircraft implements CsvConvertible {
     }
 
     public String getAircraftId() {
-        return aircraftId;
+        return this.aircraftId;
     }
 
     public String getAirlineId() {
-        return airlineId;
+        return this.airlineId;
     }
 
     public String getModel() {
-        return model;
+        return this.model;
     }
+
+    public abstract int getRows();
+
+    public abstract int getSeatsPerRow();
 
     public abstract int getCapacity();
 
-    /** Columns: aircraftId, airlineId, model, kind, rows, seatsPerRow, cargoCapacityKg. */
-    @Override
+    // Columns: aircraftId, airlineId, model, kind, rows, seatsPerRow, cargoCapacityKg
     public abstract String toCsv();
 }

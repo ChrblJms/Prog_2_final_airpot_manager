@@ -1,8 +1,8 @@
 public class Passenger implements CsvConvertible {
 
-    private final String passengerId;
-    private final String fullName;
-    private final String passportNo;
+    private String passengerId;
+    private String fullName;
+    private String passportNo;
     private String email;
     private String phone;
 
@@ -16,27 +16,28 @@ public class Passenger implements CsvConvertible {
     }
 
     public String getPassengerId() {
-        return passengerId;
+        return this.passengerId;
     }
 
     public String getFullName() {
-        return fullName;
+        return this.fullName;
     }
 
     public String getPassportNo() {
-        return passportNo;
+        return this.passportNo;
     }
 
     public String getEmail() {
-        return email;
+        return this.email;
     }
 
     public String getPhone() {
-        return phone;
+        return this.phone;
     }
 
     @Override
     public String toCsv() {
-        return passengerId + "," + fullName + "," + passportNo + "," + email + "," + phone;
+        return this.passengerId + "," + this.fullName + "," + this.passportNo + ","
+                + this.email + "," + this.phone;
     }
 }

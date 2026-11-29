@@ -3,14 +3,13 @@ public abstract class Flight implements CsvConvertible, ComparableFlight {
     public static final int MIN_DEPARTURE = 30;
     public static final int MAX_DEPARTURE = 1439;
 
-    protected String flightId;
-    protected String destination;
-    protected int departureMinute;
-    protected double basePrice;
-    protected FlightStatus status;
-    protected Seat[][] seats;
-
-    private final Airline airline;
+    private String flightId;
+    private String destination;
+    private int departureMinute;
+    private double basePrice;
+    private String status;
+    private Seat[][] seats;
+    private Airline airline;
     private Aircraft aircraft;
     private Gate gate;
 
@@ -27,17 +26,15 @@ public abstract class Flight implements CsvConvertible, ComparableFlight {
         this.seats = buildSeats(aircraft);
     }
 
-    private static Seat[][] buildSeats(Aircraft aircraft) {
-        if (aircraft instanceof PassengerAircraft pa) {
-            Seat[][] map = new Seat[pa.getRows()][pa.getSeatsPerRow()];
-            for (int r = 0; r < pa.getRows(); r++) {
-                for (int c = 0; c < pa.getSeatsPerRow(); c++) {
-                    map[r][c] = new Seat(r + 1, c);
-                }
+    // Creates the seat map of an aircraft (cargo aircraft have 0 rows, so no seats)
+    private Seat[][] buildSeats(Aircraft aircraft) {
+        Seat[][] map = new Seat[aircraft.getRows()][aircraft.getSeatsPerRow()];
+        for (int r = 0; r < aircraft.getRows(); r++) {
+            for (int c = 0; c < aircraft.getSeatsPerRow(); c++) {
+                map[r][c] = new Seat(r + 1, c);
             }
-            return map;
         }
-        return new Seat[0][0];
+        return map;
     }
 
     public abstract double calculateFare();
@@ -45,15 +42,15 @@ public abstract class Flight implements CsvConvertible, ComparableFlight {
     public abstract String getFlightType();
 
     public String getFlightId() {
-        return flightId;
+        return this.flightId;
     }
 
     public String getDestination() {
-        return destination;
+        return this.destination;
     }
 
     public int getDepartureMinute() {
-        return departureMinute;
+        return this.departureMinute;
     }
 
     public void setDepartureMinute(int departureMinute) {
@@ -61,117 +58,121 @@ public abstract class Flight implements CsvConvertible, ComparableFlight {
     }
 
     public double getBasePrice() {
-        return basePrice;
+        return this.basePrice;
     }
 
-    public FlightStatus getStatus() {
-        return status;
+    public String getStatus() {
+        return this.status;
     }
 
-    public void setStatus(FlightStatus status) {
+    public void setStatus(String status) {
         this.status = status;
     }
 
     public Airline getAirline() {
-        return airline;
+        return this.airline;
     }
 
     public Aircraft getAircraft() {
-        return aircraft;
+        return this.aircraft;
     }
 
     public Gate getGate() {
-        return gate;
+        return this.gate;
     }
 
-    /** Moves the flight to a gate (or to no gate with null) and keeps both sides in step. */
+    // Moves the flight to a gate (or to no gate with null) and keeps both sides in step
     public void assignGate(Gate newGate) {
-        if (gate != null) {
-            gate.detach(this);
-        }
-        gate = newGate;
-        if (newGate != null) {
+        if (this.gate != null)
+            this.gate.detach(this);
+        this.gate = newGate;
+        if (newGate != null)
             newGate.attach(this);
-        }
     }
 
     public Seat[][] getSeats() {
-        return seats;
+        return this.seats;
     }
 
-    /** Finds a seat by label such as 3B, or null if the label is invalid for this flight's seat map. */
+    // Finds a seat by label such as 3B, or null if the label is not valid for this flight
     public Seat findSeat(String label) {
-        if (label == null || !label.matches("[1-9][0-9]*[A-Z]")) {
+        if (label == null || label.length() < 2 || this.seats.length == 0)
             return null;
-        }
-        int row = Integer.parseInt(label.substring(0, label.length() - 1));
-        int col = label.charAt(label.length() - 1) - 'A';
-        if (row > seats.length || seats.length == 0 || col >= seats[0].length) {
+        String rowText = label.substring(0, label.length() - 1);
+        char letter = label.charAt(label.length() - 1);
+        if (letter < 'A' || letter > 'Z' || rowText.charAt(0) == '0' || !Helper.isInteger(rowText))
             return null;
-        }
-        return seats[row - 1][col];
+        int row = Integer.parseInt(rowText);
+        int col = letter - 'A';
+        if (row < 1 || row > this.seats.length || col >= this.seats[0].length)
+            return null;
+        return this.seats[row - 1][col];
     }
 
     public int countFreeSeats() {
         int free = 0;
-        for (Seat[] row : seats) {
-            for (Seat s : row) {
-                if (s.isFree()) {
+        for (int r = 0; r < this.seats.length; r++) {
+            for (int c = 0; c < this.seats[r].length; c++) {
+                if (this.seats[r][c].isFree())
                     free++;
-                }
             }
         }
         return free;
     }
 
     public int getSeatCount() {
-        return seats.length == 0 ? 0 : seats.length * seats[0].length;
+        if (this.seats.length == 0)
+            return 0;
+        return this.seats.length * this.seats[0].length;
     }
 
-    /** Returns null if the aircraft can replace the current one, otherwise the reason it cannot. */
+    // Returns null if the aircraft can replace the current one, otherwise the reason it cannot
     public String checkAircraftChange(Aircraft newAircraft) {
-        Seat[][] newMap = buildSeats(newAircraft);
-        for (Seat[] row : seats) {
-            for (Seat s : row) {
+        for (int r = 0; r < this.seats.length; r++) {
+            for (int c = 0; c < this.seats[r].length; c++) {
+                Seat s = this.seats[r][c];
                 if (!s.isFree()) {
-                    boolean fits = s.getRow() <= newMap.length && newMap.length > 0
-                            && s.getColumn() < newMap[0].length;
-                    if (!fits) {
+                    if (s.getRow() > newAircraft.getRows() || s.getColumn() >= newAircraft.getSeatsPerRow())
                         return "seat " + s.getLabel() + " is booked and would be removed";
-                    }
                 }
             }
         }
         return null;
     }
 
-    /** Switches aircraft, keeping occupants. Call checkAircraftChange first. */
+    // Switches aircraft, keeping the passengers. Call checkAircraftChange first
     public void applyAircraft(Aircraft newAircraft) {
         Seat[][] newMap = buildSeats(newAircraft);
-        for (Seat[] row : seats) {
-            for (Seat s : row) {
-                if (!s.isFree()) {
+        for (int r = 0; r < this.seats.length; r++) {
+            for (int c = 0; c < this.seats[r].length; c++) {
+                Seat s = this.seats[r][c];
+                if (!s.isFree())
                     newMap[s.getRow() - 1][s.getColumn()].occupy(s.getOccupantId());
-                }
             }
         }
         this.aircraft = newAircraft;
         this.seats = newMap;
     }
 
-    /** Earlier departure first; equal departures are ordered by flight id. */
+    // Earlier departure first; equal departures are ordered by flight id
     @Override
     public int compareTo(Flight other) {
-        int byTime = Integer.compare(departureMinute, other.departureMinute);
-        return byTime != 0 ? byTime : flightId.compareTo(other.flightId);
+        if (this.departureMinute < other.departureMinute)
+            return -1;
+        if (this.departureMinute > other.departureMinute)
+            return 1;
+        return this.flightId.compareTo(other.flightId);
     }
 
-    /** Columns: flightId, flightType, airlineId, aircraftId, destination, departureMinute, gateId, status, basePrice. */
+    // Columns: flightId, flightType, airlineId, aircraftId, destination, departureMinute, gateId, status, basePrice
     @Override
     public String toCsv() {
-        return flightId + "," + getFlightType() + "," + airline.getAirlineId() + ","
-                + aircraft.getAircraftId() + "," + destination + "," + departureMinute + ","
-                + (gate == null ? "" : gate.getGateId()) + "," + status + ","
-                + CsvConvertible.money(basePrice);
+        String gateId = "";
+        if (this.gate != null)
+            gateId = this.gate.getGateId();
+        return this.flightId + "," + getFlightType() + "," + this.airline.getAirlineId() + ","
+                + this.aircraft.getAircraftId() + "," + this.destination + ","
+                + this.departureMinute + "," + gateId + "," + this.status + ","
+                + Helper.money(this.basePrice);
     }
 }

@@ -1,6 +1,6 @@
 public class InternationalFlight extends Flight {
 
-    private static final double INTERNATIONAL_FEE = 50.00;
+    public static final double INTERNATIONAL_FEE = 50.00;
 
     public InternationalFlight(String flightId, Airline airline, Aircraft aircraft, String destination,
                                int departureMinute, double basePrice) {
@@ -9,7 +9,7 @@ public class InternationalFlight extends Flight {
 
     @Override
     public double calculateFare() {
-        return basePrice + INTERNATIONAL_FEE;
+        return getBasePrice() + INTERNATIONAL_FEE;
     }
 
     @Override

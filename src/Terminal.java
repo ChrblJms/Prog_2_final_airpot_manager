@@ -1,8 +1,8 @@
 public class Terminal {
 
-    private final String name;
-    private final Gate[] gates;
-    private final CheckInCounter[] counters;
+    private String name;
+    private Gate[] gates;
+    private CheckInCounter[] counters;
 
     public Terminal(String name, Gate[] gates, CheckInCounter[] counters) {
         this.name = name;
@@ -11,14 +11,14 @@ public class Terminal {
     }
 
     public String getName() {
-        return name;
+        return this.name;
     }
 
     public Gate[] getGates() {
-        return gates;
+        return this.gates;
     }
 
     public CheckInCounter[] getCounters() {
-        return counters;
+        return this.counters;
     }
 }

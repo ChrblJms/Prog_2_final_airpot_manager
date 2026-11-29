@@ -1,8 +1,8 @@
 public class BoardingPass {
 
-    private final Booking booking;
-    private final int checkInMinute;
-    private final int boardingMinute;
+    private Booking booking;
+    private int checkInMinute;
+    private int boardingMinute;
 
     public BoardingPass(Booking booking, int checkInMinute, int boardingMinute) {
         this.booking = booking;
@@ -11,24 +11,26 @@ public class BoardingPass {
     }
 
     public int getCheckInMinute() {
-        return checkInMinute;
+        return this.checkInMinute;
     }
 
     public int getBoardingMinute() {
-        return boardingMinute;
+        return this.boardingMinute;
     }
 
     public void print() {
-        Flight f = booking.getFlight();
-        String gate = f.getGate() == null ? "to be announced" : f.getGate().getLabel();
+        Flight f = this.booking.getFlight();
+        String gate = "to be announced";
+        if (f.getGate() != null)
+            gate = f.getGate().getLabel();
         System.out.println("=== BOARDING PASS ===");
-        System.out.println("Passenger:  " + booking.getPassenger().getFullName());
+        System.out.println("Passenger:  " + this.booking.getPassenger().getFullName());
         System.out.println("Flight:     " + f.getFlightId() + " to " + f.getDestination());
         System.out.println("Departure:  " + Times.format(f.getDepartureMinute()));
-        System.out.println("Check-in:   " + Times.format(checkInMinute));
-        System.out.println("Boarding:   " + Times.format(boardingMinute));
+        System.out.println("Check-in:   " + Times.format(this.checkInMinute));
+        System.out.println("Boarding:   " + Times.format(this.boardingMinute));
         System.out.println("Gate:       " + gate);
-        System.out.println("Seat:       " + booking.getSeat().getLabel());
+        System.out.println("Seat:       " + this.booking.getSeat().getLabel());
         System.out.println("=====================");
     }
 }

@@ -7,7 +7,7 @@ public class DomesticFlight extends Flight {
 
     @Override
     public double calculateFare() {
-        return basePrice;
+        return getBasePrice();
     }
 
     @Override

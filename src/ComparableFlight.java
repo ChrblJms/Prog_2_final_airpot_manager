@@ -1,4 +1,4 @@
 public interface ComparableFlight {
 
-    int compareTo(Flight other);
+    public abstract int compareTo(Flight other);
 }

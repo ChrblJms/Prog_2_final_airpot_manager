@@ -1,7 +1,7 @@
-/** Counters are fixed objects created at startup and are not saved to CSV. */
+// Counters are created at startup and are not saved to CSV
 public class CheckInCounter {
 
-    private final String counterId;
+    private String counterId;
     private boolean open;
 
     public CheckInCounter(String counterId) {
@@ -10,11 +10,11 @@ public class CheckInCounter {
     }
 
     public String getCounterId() {
-        return counterId;
+        return this.counterId;
     }
 
     public boolean isOpen() {
-        return open;
+        return this.open;
     }
 
     public void open() {

@@ -1,8 +1,8 @@
 public class Seat {
 
-    private final int row;      // 1-based
-    private final int column;   // 0 = A
-    private String occupantId;  // passenger id, null when free
+    private int row;           // starts at 1
+    private int column;        // 0 = A
+    private String occupantId; // passenger id, null when free
 
     public Seat(int row, int column) {
         this.row = row;
@@ -11,23 +11,24 @@ public class Seat {
     }
 
     public int getRow() {
-        return row;
+        return this.row;
     }
 
     public int getColumn() {
-        return column;
+        return this.column;
     }
 
     public String getOccupantId() {
-        return occupantId;
+        return this.occupantId;
     }
 
     public String getLabel() {
-        return row + String.valueOf((char) ('A' + column));
+        char letter = (char) ('A' + this.column);
+        return this.row + "" + letter;
     }
 
     public boolean isFree() {
-        return occupantId == null;
+        return this.occupantId == null;
     }
 
     public void occupy(String passengerId) {

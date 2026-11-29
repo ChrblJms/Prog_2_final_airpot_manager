@@ -1,13 +1,19 @@
 import java.time.LocalTime;
 
-/** Times are stored as minutes after midnight (08:30 = 510). */
-public final class Times {
-
-    private Times() {
-    }
+// Times are stored as minutes after midnight (08:30 = 510)
+public class Times {
 
     public static String format(int minute) {
-        return String.format("%02d:%02d", minute / 60, minute % 60);
+        int hours = minute / 60;
+        int minutes = minute % 60;
+        String text = "";
+        if (hours < 10)
+            text += "0";
+        text += hours + ":";
+        if (minutes < 10)
+            text += "0";
+        text += minutes;
+        return text;
     }
 
     public static int now() {

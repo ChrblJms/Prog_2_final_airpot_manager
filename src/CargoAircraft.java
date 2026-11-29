@@ -1,20 +1,30 @@
 public class CargoAircraft extends Aircraft {
 
-    private final double cargoCapacityKg;
+    public static final double MAX_CARGO_KG = 1000000;
 
+    private double cargoCapacityKg;
+
+    // cargo capacity must be above 0 (the manager checks this before creating the aircraft)
     public CargoAircraft(String aircraftId, String airlineId, String model, double cargoCapacityKg) {
         super(aircraftId, airlineId, model);
-        if (!(cargoCapacityKg > 0)) {
-            throw new IllegalArgumentException("cargo capacity must be above 0 kg");
-        }
         this.cargoCapacityKg = cargoCapacityKg;
     }
 
     public double getCargoCapacityKg() {
-        return cargoCapacityKg;
+        return this.cargoCapacityKg;
     }
 
-    /** Cargo aircraft carry no passengers. */
+    // Cargo aircraft have no passenger seats
+    @Override
+    public int getRows() {
+        return 0;
+    }
+
+    @Override
+    public int getSeatsPerRow() {
+        return 0;
+    }
+
     @Override
     public int getCapacity() {
         return 0;
@@ -22,7 +32,7 @@ public class CargoAircraft extends Aircraft {
 
     @Override
     public String toCsv() {
-        return aircraftId + "," + airlineId + "," + model + ",CARGO,,,"
-                + CsvConvertible.money(cargoCapacityKg);
+        return getAircraftId() + "," + getAirlineId() + "," + getModel() + ",CARGO,,,"
+                + Helper.money(this.cargoCapacityKg);
     }
 }

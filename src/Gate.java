@@ -1,14 +1,14 @@
-import java.util.ArrayList;
-
 public class Gate implements CsvConvertible {
 
-    /** A gate is occupied from (departure - 30) up to, but not including, the departure. */
+    // A gate is occupied from (departure - 30) up to, but not including, the departure
     public static final int OCCUPANCY_MINUTES = 30;
+    public static final int MAX_FLIGHTS = 200;
 
-    private final String gateId;
-    private final String terminalName;
-    private final String label;
-    private final ArrayList<Flight> flights = new ArrayList<>();
+    private String gateId;
+    private String terminalName;
+    private String label;
+    private Flight[] flights = new Flight[MAX_FLIGHTS];
+    private int flightCount = 0;
 
     public Gate(String gateId, String terminalName, String label) {
         this.gateId = gateId;
@@ -17,55 +17,71 @@ public class Gate implements CsvConvertible {
     }
 
     public String getGateId() {
-        return gateId;
+        return this.gateId;
     }
 
     public String getTerminalName() {
-        return terminalName;
+        return this.terminalName;
     }
 
     public String getLabel() {
-        return label;
+        return this.label;
     }
 
-    public ArrayList<Flight> getFlights() {
-        return flights;
+    public Flight[] getFlights() {
+        return this.flights;
     }
 
-    /** True if no assigned flight's interval overlaps [start, end). Touching intervals do not overlap. */
+    public int getFlightCount() {
+        return this.flightCount;
+    }
+
+    // True if no assigned flight overlaps [start, end). Touching intervals do not overlap
     public boolean isFree(int start, int end) {
         return isFree(start, end, null);
     }
 
-    /** Same as isFree(start, end) but ignores one flight (used when that flight itself is being changed). */
+    // Same as above but ignores one flight (used when that flight itself is being changed)
     public boolean isFree(int start, int end, Flight ignore) {
-        for (Flight f : flights) {
-            if (f == ignore) {
-                continue;
-            }
-            int fs = f.getDepartureMinute() - OCCUPANCY_MINUTES;
-            int fe = f.getDepartureMinute();
-            if (start < fe && fs < end) {
-                return false;
+        for (int i = 0; i < this.flightCount; i++) {
+            Flight f = this.flights[i];
+            if (f != ignore) {
+                int fs = f.getDepartureMinute() - OCCUPANCY_MINUTES;
+                int fe = f.getDepartureMinute();
+                if (start < fe && fs < end)
+                    return false;
             }
         }
         return true;
     }
 
-    /** Called by Flight.assignGate only. */
-    void attach(Flight flight) {
-        if (!flights.contains(flight)) {
-            flights.add(flight);
+    // Called by Flight.assignGate only
+    public void attach(Flight flight) {
+        for (int i = 0; i < this.flightCount; i++) {
+            if (this.flights[i] == flight)
+                return;
+        }
+        if (this.flightCount < MAX_FLIGHTS) {
+            this.flights[this.flightCount] = flight;
+            this.flightCount++;
         }
     }
 
-    /** Called by Flight.assignGate only. */
-    void detach(Flight flight) {
-        flights.remove(flight);
+    // Called by Flight.assignGate only
+    public void detach(Flight flight) {
+        for (int i = 0; i < this.flightCount; i++) {
+            if (this.flights[i] == flight) {
+                for (int j = i; j < this.flightCount - 1; j++)
+                    this.flights[j] = this.flights[j + 1];
+                this.flightCount--;
+                this.flights[this.flightCount] = null;
+                return;
+            }
+        }
     }
 
     @Override
     public String toCsv() {
-        return gateId + "," + terminalName + "," + label;
+        return this.gateId + "," + this.terminalName + "," + this.label;
     }
 }

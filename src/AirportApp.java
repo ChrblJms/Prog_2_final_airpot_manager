@@ -1,54 +1,29 @@
-import java.util.ArrayList;
-import java.util.Locale;
-import java.util.NoSuchElementException;
-
-/**
- * Entry point and console menus (Figures 1, 2 and 11).
- * Main menu: 1 Operator, 2 Passenger, 0 Save and exit.
- */
+// Entry point and console menus (Figures 1, 2 and 11).
+// Main menu: 1 Operator, 2 Passenger, 0 Save and exit.
 public class AirportApp {
 
-    private static final String STAFF_PIN = "0000";
+    public static final String STAFF_PIN = "0000";
 
     private AirportManager manager = new AirportManager(new Airport("Beirut Airport"));
-    private final Input in = new Input();
-    private final CsvManager csv = new CsvManager(in);
+    private Input in = new Input();
+    private CsvManager csv = new CsvManager(in);
 
     public static void main(String[] args) {
-        new AirportApp().run();
+        AirportApp app = new AirportApp();
+        app.run();
     }
 
     private OperationalReport report() {
-        return new OperationalReport(manager);
+        return new OperationalReport(this.manager);
     }
 
     public void run() {
         System.out.println("Airport Management System");
-        if (!csv.loadAll(manager)) {
+        if (!this.csv.loadAll(this.manager)) {
             System.out.println("Startup stopped.");
             return;
         }
-        try {
-            mainMenu();
-        } catch (NoSuchElementException e) {
-            System.out.println();
-            System.out.println("Input closed, saving and exiting.");
-            csv.saveAll(manager);
-        }
-    }
-
-    /** Runs one menu action and reports which action failed instead of crashing. */
-    private void act(String action, Runnable task) {
-        try {
-            task.run();
-        } catch (Input.Cancelled e) {
-            System.out.println(action + " cancelled, back to the menu.");
-        } catch (NoSuchElementException e) {
-            throw e;
-        } catch (RuntimeException e) {
-            System.out.println("Error in '" + action + "': " + e.getClass().getSimpleName()
-                    + (e.getMessage() == null ? "" : " - " + e.getMessage()));
-        }
+        mainMenu();
     }
 
     // ---- main menu and login (Figure 2) --------------------------------
@@ -61,32 +36,35 @@ public class AirportApp {
             System.out.println("1. Operator");
             System.out.println("2. Passenger");
             System.out.println("0. Save and exit");
-            String choice = in.line("> ");
+            int choice = this.in.integer("Choice", 0, 2);
             switch (choice) {
-                case "1" -> operatorLogin();
-                case "2" -> passengerEntry();
-                case "0" -> running = !exitFlow();
-                default -> System.out.println("Error in menu: '" + choice + "' is not an option, choose 0, 1 or 2.");
+                case 1:
+                    operatorLogin();
+                    break;
+                case 2:
+                    passengerEntry();
+                    break;
+                case 0:
+                    running = !exitFlow();
+                    break;
             }
         }
         System.out.println("Program ends.");
     }
 
-    /** Figure 11. Returns true when the program should end. */
+    // Figure 11. Returns true when the program should end
     private boolean exitFlow() {
-        if (!in.yesNo("Save data before exit?")) {
+        if (!this.in.yesNo("Save data before exit?"))
             return true;
-        }
-        if (csv.saveAll(manager)) {
+        if (this.csv.saveAll(this.manager))
             return true;
-        }
         System.out.println("Warning: data was NOT saved.");
-        return in.yesNo("Exit anyway?");
+        return this.in.yesNo("Exit anyway?");
     }
 
     private void operatorLogin() {
         for (int tries = 1; tries <= 3; tries++) {
-            String pin = in.line("Staff PIN: ");
+            String pin = this.in.line("Staff PIN: ");
             if (pin.equals(STAFF_PIN)) {
                 operatorMenu();
                 return;
@@ -100,39 +78,32 @@ public class AirportApp {
         System.out.println("1. Log in");
         System.out.println("2. Register");
         System.out.println("0. Back");
-        String choice = in.line("> ");
-        switch (choice) {
-            case "1" -> {
-                String id = in.line("Passenger ID: ");
-                String passport = in.line("Passport number: ").toUpperCase();
-                Passenger found = manager.findPassenger(id);
-                if (found == null || !found.getPassportNo().equalsIgnoreCase(passport)) {
-                    System.out.println("Error in login: ID and passport do not match a saved passenger.");
-                    return;
-                }
+        int choice = this.in.integer("Choice", 0, 2);
+        if (choice == 1) {
+            String id = this.in.line("Passenger ID: ");
+            String passport = this.in.line("Passport number: ").toUpperCase();
+            Passenger found = this.manager.findPassenger(id);
+            if (found == null || !found.getPassportNo().equalsIgnoreCase(passport)) {
+                System.out.println("Error in login: ID and passport do not match a saved passenger.");
+            } else {
                 System.out.println("Welcome, " + found.getFullName() + ".");
                 passengerMenu(found);
             }
-            case "2" -> {
-                final Passenger[] created = new Passenger[1];
-                act("Register", () -> created[0] = registerPassenger());
-                if (created[0] != null) {
-                    passengerMenu(created[0]);
-                }
-            }
-            case "0" -> { }
-            default -> System.out.println("Error in menu: '" + choice + "' is not an option.");
+        } else if (choice == 2) {
+            Passenger created = registerPassenger();
+            if (created != null)
+                passengerMenu(created);
         }
     }
 
     private Passenger registerPassenger() {
-        String name = in.name("Full name");
-        String passport = in.passport("Passport number");
-        String email = in.email("Email");
-        String phone = in.phone("Phone");
-        Passenger p = manager.registerPassenger(name, passport, email, phone);
+        String name = this.in.name("Full name");
+        String passport = this.in.passport("Passport number");
+        String email = this.in.email("Email");
+        String phone = this.in.phone("Phone");
+        Passenger p = this.manager.registerPassenger(name, passport, email, phone);
         if (p == null) {
-            System.out.println("Error: could not register - " + manager.getLastError());
+            System.out.println("Error: could not register - " + this.manager.getLastError());
             return null;
         }
         System.out.println("Registered. Your passenger ID is " + p.getPassengerId()
@@ -156,38 +127,75 @@ public class AirportApp {
             System.out.println(" 7. Add / delete aircraft 14. Reports");
             System.out.println("15. Search                16. Save     17. Load");
             System.out.println(" 0. Log out");
-            String choice = in.line("> ");
+            int choice = this.in.integer("Choice", 0, 17);
             switch (choice) {
-                case "1" -> act("Add flight", this::addFlight);
-                case "2" -> act("Change flight aircraft", this::changeAircraft);
-                case "3" -> act("Change departure time", this::changeDeparture);
-                case "4" -> act("Assign gate", this::assignGate);
-                case "5" -> act("Change flight status", this::changeStatus);
-                case "6" -> act("Add airline", this::addAirline);
-                case "7" -> act("Aircraft", this::aircraftMenu);
-                case "8" -> act("Add passenger", () -> registerPassenger());
-                case "9" -> act("Delete passenger", this::deletePassenger);
-                case "10" -> act("List bookings", this::listBookings);
-                case "11" -> act("Cancel a booking", () -> cancelBooking(null));
-                case "12" -> act("Check-in", this::checkIn);
-                case "13" -> act("Open/close counter", this::toggleCounter);
-                case "14" -> act("Reports", this::reportsMenu);
-                case "15" -> act("Search", this::searchMenu);
-                case "16" -> act("Save", () -> csv.saveAll(manager));
-                case "17" -> act("Load", this::loadData);
-                case "0" -> loggedIn = false;
-                default -> System.out.println("Error in menu: '" + choice + "' is not an option, choose 0-17.");
+                case 1:
+                    addFlight();
+                    break;
+                case 2:
+                    changeAircraft();
+                    break;
+                case 3:
+                    changeDeparture();
+                    break;
+                case 4:
+                    assignGate();
+                    break;
+                case 5:
+                    changeStatus();
+                    break;
+                case 6:
+                    addAirline();
+                    break;
+                case 7:
+                    aircraftMenu();
+                    break;
+                case 8:
+                    registerPassenger();
+                    break;
+                case 9:
+                    deletePassenger();
+                    break;
+                case 10:
+                    listBookings();
+                    break;
+                case 11:
+                    cancelBooking(null);
+                    break;
+                case 12:
+                    checkIn();
+                    break;
+                case 13:
+                    toggleCounter();
+                    break;
+                case 14:
+                    reportsMenu();
+                    break;
+                case 15:
+                    searchMenu();
+                    break;
+                case 16:
+                    this.csv.saveAll(this.manager);
+                    break;
+                case 17:
+                    loadData();
+                    break;
+                case 0:
+                    loggedIn = false;
+                    break;
             }
         }
     }
 
     private void listFleet() {
         System.out.println("Airlines: ");
-        for (Airline a : manager.getAirlines()) {
+        for (int i = 0; i < this.manager.getAirlineCount(); i++) {
+            Airline a = this.manager.getAirlines()[i];
             System.out.println("  " + a.getAirlineId() + "  " + a.getName());
         }
         System.out.println("Aircraft:");
-        for (Aircraft a : manager.getAircraft()) {
+        for (int i = 0; i < this.manager.getAircraftCount(); i++) {
+            Aircraft a = this.manager.getAircraft()[i];
             System.out.println("  " + a.getAircraftId() + "  " + a.getAirlineId() + "  " + a.getModel()
                     + "  seats " + a.getCapacity());
         }
@@ -195,85 +203,69 @@ public class AirportApp {
 
     private void addFlight() {
         listFleet();
-        String airlineId = in.text("Airline ID");
-        String aircraftId = in.text("Aircraft ID");
-        String type = in.ask("Type (DOMESTIC, INTERNATIONAL, CHARTER)", s -> {
-            String u = s.toUpperCase();
-            if (!u.equals("DOMESTIC") && !u.equals("INTERNATIONAL") && !u.equals("CHARTER")) {
-                throw new IllegalArgumentException("'" + s + "' is not DOMESTIC, INTERNATIONAL or CHARTER");
-            }
-            return u;
-        });
-        String destination = in.text("Destination");
-        int departure = in.integer("Departure minute after midnight (30-1439)", 0, 100000);
-        double price = in.decimal("Base price ($)", 0, 1_000_000);
-        String gateId = in.optionalText("Gate ID");
-        Flight f = manager.addFlight(type, airlineId, aircraftId, destination, departure, price, gateId);
+        String airlineId = this.in.text("Airline ID");
+        String aircraftId = this.in.text("Aircraft ID");
+        String type = this.in.flightType("Type (DOMESTIC, INTERNATIONAL, CHARTER)");
+        String destination = this.in.text("Destination");
+        int departure = this.in.integer("Departure minute after midnight (30-1439)", 0, 100000);
+        double price = this.in.decimal("Base price ($)", 0, 1000000);
+        String gateId = this.in.optionalText("Gate ID");
+        Flight f = this.manager.addFlight(type, airlineId, aircraftId, destination, departure, price, gateId);
         if (f == null) {
-            System.out.println("Error: flight not created - " + manager.getLastError());
+            System.out.println("Error: flight not created - " + this.manager.getLastError());
             return;
         }
         System.out.println("Flight " + f.getFlightId() + " created, departs " + Times.format(f.getDepartureMinute())
-                + ", fare $" + CsvConvertible.money(f.calculateFare()) + ".");
+                + ", fare $" + Helper.money(f.calculateFare()) + ".");
     }
 
     private void changeAircraft() {
-        String flightId = in.text("Flight ID");
-        String aircraftId = in.text("New aircraft ID");
-        if (manager.changeAircraft(flightId, aircraftId)) {
+        String flightId = this.in.text("Flight ID");
+        String aircraftId = this.in.text("New aircraft ID");
+        if (this.manager.changeAircraft(flightId, aircraftId))
             System.out.println("Aircraft changed.");
-        } else {
-            System.out.println("Error: aircraft not changed - " + manager.getLastError());
-        }
+        else
+            System.out.println("Error: aircraft not changed - " + this.manager.getLastError());
     }
 
     private void changeDeparture() {
-        String flightId = in.text("Flight ID");
-        int minute = in.integer("New departure minute (30-1439)", 0, 100000);
-        if (manager.changeDeparture(flightId, minute)) {
+        String flightId = this.in.text("Flight ID");
+        int minute = this.in.integer("New departure minute (30-1439)", 0, 100000);
+        if (this.manager.changeDeparture(flightId, minute))
             System.out.println("Departure changed to " + Times.format(minute) + ".");
-        } else {
-            System.out.println("Error: departure not changed - " + manager.getLastError());
-        }
+        else
+            System.out.println("Error: departure not changed - " + this.manager.getLastError());
     }
 
     private void assignGate() {
         System.out.println("Gates:");
-        for (Gate g : manager.getGates()) {
+        for (int i = 0; i < this.manager.getGateCount(); i++) {
+            Gate g = this.manager.getGates()[i];
             System.out.println("  " + g.getGateId() + "  " + g.getTerminalName() + "  " + g.getLabel());
         }
-        String flightId = in.text("Flight ID");
-        String gateId = in.text("Gate ID");
-        if (manager.assignGate(flightId, gateId)) {
+        String flightId = this.in.text("Flight ID");
+        String gateId = this.in.text("Gate ID");
+        if (this.manager.assignGate(flightId, gateId))
             System.out.println("Gate " + gateId + " assigned to " + flightId + ".");
-        } else {
-            System.out.println("Error: gate not assigned - " + manager.getLastError());
-        }
+        else
+            System.out.println("Error: gate not assigned - " + this.manager.getLastError());
     }
 
     private void changeStatus() {
-        String flightId = in.text("Flight ID");
-        FlightStatus next = in.ask("New status (SCHEDULED, BOARDING, DEPARTED, CANCELLED)", s -> {
-            try {
-                return FlightStatus.valueOf(s.toUpperCase());
-            } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("'" + s + "' is not a flight status");
-            }
-        });
-        if (manager.changeStatus(flightId, next)) {
+        String flightId = this.in.text("Flight ID");
+        String next = this.in.flightStatus("New status (SCHEDULED, BOARDING, DEPARTED, CANCELLED)");
+        if (this.manager.changeStatus(flightId, next))
             System.out.println("Flight " + flightId + " is now " + next + ".");
-        } else {
-            System.out.println("Error: status not changed - " + manager.getLastError());
-        }
+        else
+            System.out.println("Error: status not changed - " + this.manager.getLastError());
     }
 
     private void addAirline() {
-        Airline a = manager.addAirline(in.text("Airline name"));
-        if (a == null) {
-            System.out.println("Error: airline not added - " + manager.getLastError());
-        } else {
+        Airline a = this.manager.addAirline(this.in.text("Airline name"));
+        if (a == null)
+            System.out.println("Error: airline not added - " + this.manager.getLastError());
+        else
             System.out.println("Airline added with ID " + a.getAirlineId() + ".");
-        }
     }
 
     private void aircraftMenu() {
@@ -281,134 +273,173 @@ public class AirportApp {
         System.out.println("2. Add cargo aircraft");
         System.out.println("3. Delete aircraft");
         System.out.println("0. Back");
-        String choice = in.line("> ");
-        switch (choice) {
-            case "1" -> {
-                listFleet();
-                String airlineId = in.text("Airline ID");
-                String model = in.text("Model");
-                int rows = in.integer("Rows (1-40)", -1000, 1000);
-                int seats = in.integer("Seats per row (1-6)", -1000, 1000);
-                Aircraft a = manager.addPassengerAircraft(airlineId, model, rows, seats);
-                System.out.println(a == null ? "Error: aircraft not added - " + manager.getLastError()
-                        : "Aircraft added with ID " + a.getAircraftId() + " (" + a.getCapacity() + " seats).");
-            }
-            case "2" -> {
-                listFleet();
-                String airlineId = in.text("Airline ID");
-                String model = in.text("Model");
-                double kg = in.decimal("Cargo capacity (kg)", -1e9, 1e9);
-                Aircraft a = manager.addCargoAircraft(airlineId, model, kg);
-                System.out.println(a == null ? "Error: aircraft not added - " + manager.getLastError()
-                        : "Cargo aircraft added with ID " + a.getAircraftId() + ".");
-            }
-            case "3" -> {
-                listFleet();
-                String id = in.text("Aircraft ID");
-                System.out.println(manager.deleteAircraft(id) ? "Aircraft deleted."
-                        : "Error: aircraft not deleted - " + manager.getLastError());
-            }
-            case "0" -> { }
-            default -> System.out.println("Error in menu: '" + choice + "' is not an option.");
-        }
+        int choice = this.in.integer("Choice", 0, 3);
+        if (choice == 1)
+            addPassengerAircraft();
+        else if (choice == 2)
+            addCargoAircraft();
+        else if (choice == 3)
+            deleteAircraft();
+    }
+
+    private void addPassengerAircraft() {
+        listFleet();
+        String airlineId = this.in.text("Airline ID");
+        String model = this.in.text("Model");
+        int rows = this.in.integer("Rows (1-40)", -1000, 1000);
+        int seats = this.in.integer("Seats per row (1-6)", -1000, 1000);
+        Aircraft a = this.manager.addPassengerAircraft(airlineId, model, rows, seats);
+        if (a == null)
+            System.out.println("Error: aircraft not added - " + this.manager.getLastError());
+        else
+            System.out.println("Aircraft added with ID " + a.getAircraftId() + " (" + a.getCapacity() + " seats).");
+    }
+
+    private void addCargoAircraft() {
+        listFleet();
+        String airlineId = this.in.text("Airline ID");
+        String model = this.in.text("Model");
+        double kg = this.in.decimal("Cargo capacity (kg)", -1000000000, 1000000000);
+        Aircraft a = this.manager.addCargoAircraft(airlineId, model, kg);
+        if (a == null)
+            System.out.println("Error: aircraft not added - " + this.manager.getLastError());
+        else
+            System.out.println("Cargo aircraft added with ID " + a.getAircraftId() + ".");
+    }
+
+    private void deleteAircraft() {
+        listFleet();
+        String id = this.in.text("Aircraft ID");
+        if (this.manager.deleteAircraft(id))
+            System.out.println("Aircraft deleted.");
+        else
+            System.out.println("Error: aircraft not deleted - " + this.manager.getLastError());
     }
 
     private void deletePassenger() {
-        for (Passenger p : manager.getPassengers()) {
+        for (int i = 0; i < this.manager.getPassengerCount(); i++) {
+            Passenger p = this.manager.getPassengers()[i];
             System.out.println("  " + p.getPassengerId() + "  " + p.getFullName());
         }
-        String id = in.text("Passenger ID");
-        System.out.println(manager.deletePassenger(id) ? "Passenger deleted."
-                : "Error: passenger not deleted - " + manager.getLastError());
+        String id = this.in.text("Passenger ID");
+        if (this.manager.deletePassenger(id))
+            System.out.println("Passenger deleted.");
+        else
+            System.out.println("Error: passenger not deleted - " + this.manager.getLastError());
     }
 
     private void listBookings() {
-        if (manager.getBookings().isEmpty()) {
+        if (this.manager.getBookingCount() == 0) {
             System.out.println("No bookings.");
             return;
         }
-        for (Booking b : manager.getBookings()) {
-            System.out.println(describe(b));
-        }
+        for (int i = 0; i < this.manager.getBookingCount(); i++)
+            System.out.println(describe(this.manager.getBookings()[i]));
     }
 
     private String describe(Booking b) {
-        return b.getBookingId() + "  " + b.getFlight().getFlightId() + " to " + b.getFlight().getDestination()
+        String state = "CANCELLED";
+        if (b.isActive())
+            state = "ACTIVE";
+        String text = b.getBookingId() + "  " + b.getFlight().getFlightId() + " to " + b.getFlight().getDestination()
                 + "  seat " + b.getSeat().getLabel() + "  " + b.getPassenger().getFullName()
-                + "  $" + CsvConvertible.money(b.getFare())
-                + "  " + (b.isActive() ? "ACTIVE" : "CANCELLED")
-                + (b.isCheckedIn() ? ", checked in" : "");
+                + "  $" + Helper.money(b.getFare()) + "  " + state;
+        if (b.isCheckedIn())
+            text += ", checked in";
+        return text;
     }
 
-    /** requesterId null = staff. */
+    // requesterId null = staff
     private void cancelBooking(String requesterId) {
-        String bookingId = in.text("Booking ID");
-        if (manager.cancelBooking(bookingId, requesterId)) {
+        String bookingId = this.in.text("Booking ID");
+        if (this.manager.cancelBooking(bookingId, requesterId))
             System.out.println("Booking cancelled and the seat is free again.");
-        } else {
-            System.out.println("Error: not cancelled - " + manager.getLastError());
-        }
+        else
+            System.out.println("Error: not cancelled - " + this.manager.getLastError());
     }
 
     // ---- check-in (Figure 7) -------------------------------------------
 
+    private void printCounters() {
+        CheckInCounter[] counters = this.manager.getCounters();
+        for (int i = 0; i < counters.length; i++) {
+            String state = "closed";
+            if (counters[i].isOpen())
+                state = "OPEN";
+            System.out.println("  " + counters[i].getCounterId() + "  " + state);
+        }
+    }
+
+    private CheckInCounter findCounter(String id) {
+        CheckInCounter[] counters = this.manager.getCounters();
+        for (int i = 0; i < counters.length; i++) {
+            if (counters[i].getCounterId().equals(id))
+                return counters[i];
+        }
+        return null;
+    }
+
     private void toggleCounter() {
-        for (CheckInCounter c : manager.getCounters()) {
-            System.out.println("  " + c.getCounterId() + "  " + (c.isOpen() ? "OPEN" : "closed"));
+        printCounters();
+        String id = this.in.text("Counter ID");
+        CheckInCounter counter = findCounter(id);
+        if (counter == null) {
+            System.out.println("Error: no counter '" + id + "'.");
+            return;
         }
-        String id = in.text("Counter ID");
-        for (CheckInCounter c : manager.getCounters()) {
-            if (c.getCounterId().equals(id)) {
-                if (c.isOpen()) {
-                    c.close();
-                } else {
-                    c.open();
-                }
-                System.out.println("Counter " + id + " is now " + (c.isOpen() ? "OPEN" : "closed") + ".");
-                return;
-            }
-        }
-        System.out.println("Error: no counter '" + id + "'.");
+        if (counter.isOpen())
+            counter.close();
+        else
+            counter.open();
+        if (counter.isOpen())
+            System.out.println("Counter " + id + " is now OPEN.");
+        else
+            System.out.println("Counter " + id + " is now closed.");
     }
 
     private void checkIn() {
-        for (CheckInCounter c : manager.getCounters()) {
-            System.out.println("  " + c.getCounterId() + "  " + (c.isOpen() ? "OPEN" : "closed"));
-        }
-        String counterId = in.text("Counter ID");
-        CheckInCounter counter = null;
-        for (CheckInCounter c : manager.getCounters()) {
-            if (c.getCounterId().equals(counterId)) {
-                counter = c;
-            }
-        }
+        printCounters();
+        String counterId = this.in.text("Counter ID");
+        CheckInCounter counter = findCounter(counterId);
         if (counter == null) {
             System.out.println("Error: no counter '" + counterId + "'.");
             return;
         }
-        String bookingId = in.text("Booking ID");
-        Booking booking = manager.checkInPrecheck(bookingId, counter);
+        String bookingId = this.in.text("Booking ID");
+        Booking booking = this.manager.checkInPrecheck(bookingId, counter);
         if (booking == null) {
-            System.out.println("Error: check-in rejected - " + manager.getLastError());
+            System.out.println("Error: check-in rejected - " + this.manager.getLastError());
             return;
         }
-        ArrayList<Double> weights = new ArrayList<>();
-        do {
-            weights.add(in.decimal("Weight of bag " + (weights.size() + 1) + " (kg, 0-32)", 0, Baggage.MAX_KG));
-        } while (in.yesNo("Another bag?"));
-        BoardingPass pass = manager.checkIn(booking, weights, Times.now());
-        System.out.println("Check-in complete. Bag fees: $" + CsvConvertible.money(booking.getBaggageFees()));
+        double[] weights = new double[Booking.MAX_BAGS];
+        int bagCount = 0;
+        boolean another = true;
+        while (another) {
+            weights[bagCount] = this.in.decimal("Weight of bag " + (bagCount + 1) + " (kg, 0-32)", 0, Baggage.MAX_KG);
+            bagCount++;
+            if (bagCount == Booking.MAX_BAGS) {
+                System.out.println("That is the maximum of " + Booking.MAX_BAGS + " bags.");
+                another = false;
+            } else {
+                another = this.in.yesNo("Another bag?");
+            }
+        }
+        BoardingPass pass = this.manager.checkIn(booking, weights, bagCount, Times.now());
+        if (pass == null) {
+            System.out.println("Error: check-in rejected - " + this.manager.getLastError());
+            return;
+        }
+        System.out.println("Check-in complete. Bag fees: $" + Helper.money(booking.getBaggageFees()));
         pass.print();
     }
 
     // ---- reports and search (Figures 8 and 9) --------------------------
 
     private Flight askFlight() {
-        String id = in.text("Flight ID");
-        Flight f = manager.findFlight(id);
-        if (f == null) {
+        String id = this.in.text("Flight ID");
+        Flight f = this.manager.findFlight(id);
+        if (f == null)
             System.out.println("No flight found with ID '" + id + "'.");
-        }
         return f;
     }
 
@@ -419,36 +450,21 @@ public class AirportApp {
         System.out.println("4. Occupancy percentage");
         System.out.println("5. Totals (active fares and bag fees)");
         System.out.println("0. Back");
-        String choice = in.line("> ");
-        switch (choice) {
-            case "1" -> report().departureBoard();
-            case "2" -> {
-                Flight f = askFlight();
-                if (f != null) {
+        int choice = this.in.integer("Choice", 0, 5);
+        if (choice == 1) {
+            report().departureBoard();
+        } else if (choice >= 2 && choice <= 5) {
+            Flight f = askFlight();
+            if (f != null) {
+                if (choice == 2)
                     report().manifest(f);
-                }
-            }
-            case "3" -> {
-                Flight f = askFlight();
-                if (f != null) {
+                else if (choice == 3)
                     report().availableSeats(f);
-                }
-            }
-            case "4" -> {
-                Flight f = askFlight();
-                if (f != null) {
-                    System.out.println(String.format(Locale.US, "Occupancy of %s: %.1f%%",
-                            f.getFlightId(), report().occupancy(f)));
-                }
-            }
-            case "5" -> {
-                Flight f = askFlight();
-                if (f != null) {
+                else if (choice == 4)
+                    System.out.printf("Occupancy of %s: %.1f%%\n", f.getFlightId(), report().occupancy(f));
+                else
                     report().printTotals(f);
-                }
             }
-            case "0" -> { }
-            default -> System.out.println("Error in menu: '" + choice + "' is not an option.");
         }
     }
 
@@ -457,52 +473,45 @@ public class AirportApp {
         System.out.println("2. Find flights by destination (and earliest time)");
         System.out.println("3. Departure board from a time (binary search)");
         System.out.println("0. Back");
-        String choice = in.line("> ");
-        switch (choice) {
-            case "1" -> {
-                Flight f = manager.findFlight(in.text("Flight ID"));
-                if (f == null) {
-                    System.out.println("No flight found.");
-                } else {
-                    report().printBoard(new Flight[] {f}, 0);
-                }
+        int choice = this.in.integer("Choice", 0, 3);
+        if (choice == 1) {
+            Flight f = this.manager.findFlight(this.in.text("Flight ID"));
+            if (f == null) {
+                System.out.println("No flight found.");
+            } else {
+                Flight[] one = new Flight[1];
+                one[0] = f;
+                report().printBoard(one, 0);
             }
-            case "2" -> {
-                String destination = in.text("Destination");
-                int earliest = in.integer("Earliest departure minute (0-1439)", 0, 1439);
-                ArrayList<Flight> found = manager.findFlight(destination, earliest);
-                if (found.isEmpty()) {
-                    System.out.println("No flight found.");
-                } else {
-                    report().printBoard(found.toArray(new Flight[0]), 0);
-                }
+        } else if (choice == 2) {
+            String destination = this.in.text("Destination");
+            int earliest = this.in.integer("Earliest departure minute (0-1439)", 0, 1439);
+            Flight[] found = this.manager.findFlight(destination, earliest);
+            if (found.length == 0)
+                System.out.println("No flight found.");
+            else
+                report().printBoard(found, 0);
+        } else if (choice == 3) {
+            int time = this.in.integer("From minute after midnight (0-1439)", 0, 1439);
+            Flight[] sorted = this.manager.sortedSnapshot();
+            int index = this.manager.firstIndexFrom(sorted, time);
+            if (index < 0) {
+                System.out.println("No flight found at or after " + Times.format(time) + ".");
+            } else {
+                System.out.println("First flight at or after " + Times.format(time) + " is at index " + index + ".");
+                report().printBoard(sorted, index);
             }
-            case "3" -> {
-                int time = in.integer("From minute after midnight (0-1439)", 0, 1439);
-                Flight[] sorted = manager.sortedSnapshot();
-                int index = manager.firstIndexFrom(sorted, time);
-                if (index < 0) {
-                    System.out.println("No flight found at or after " + Times.format(time) + ".");
-                } else {
-                    System.out.println("First flight at or after " + Times.format(time) + " is at index " + index + ".");
-                    report().printBoard(sorted, index);
-                }
-            }
-            case "0" -> { }
-            default -> System.out.println("Error in menu: '" + choice + "' is not an option.");
         }
     }
 
     private void loadData() {
-        if (!in.yesNo("Replace the current data with the saved files?")) {
+        if (!this.in.yesNo("Replace the current data with the saved files?"))
             return;
-        }
         AirportManager fresh = new AirportManager(new Airport("Beirut Airport"));
-        if (csv.loadAll(fresh)) {
-            manager = fresh;
-        } else {
+        if (this.csv.loadAll(fresh))
+            this.manager = fresh;
+        else
             System.out.println("Load cancelled, current data kept.");
-        }
     }
 
     // ---- passenger menu ------------------------------------------------
@@ -519,47 +528,60 @@ public class AirportApp {
             System.out.println("5. My bookings");
             System.out.println("6. Cancel my booking");
             System.out.println("0. Log out");
-            String choice = in.line("> ");
+            int choice = this.in.integer("Choice", 0, 6);
             switch (choice) {
-                case "1" -> act("Departure board", () -> report().departureBoard());
-                case "2" -> act("Search", this::searchMenu);
-                case "3" -> act("Free seats", () -> {
-                    Flight f = askFlight();
-                    if (f != null) {
-                        report().availableSeats(f);
-                    }
-                });
-                case "4" -> act("Book a seat", () -> bookSeat(me));
-                case "5" -> act("My bookings", () -> {
-                    ArrayList<Booking> mine = manager.bookingsOfPassenger(me.getPassengerId());
-                    if (mine.isEmpty()) {
-                        System.out.println("You have no bookings.");
-                    }
-                    for (Booking b : mine) {
-                        System.out.println(describe(b));
-                    }
-                });
-                case "6" -> act("Cancel my booking", () -> cancelBooking(me.getPassengerId()));
-                case "0" -> loggedIn = false;
-                default -> System.out.println("Error in menu: '" + choice + "' is not an option, choose 0-6.");
+                case 1:
+                    report().departureBoard();
+                    break;
+                case 2:
+                    searchMenu();
+                    break;
+                case 3:
+                    showFreeSeats();
+                    break;
+                case 4:
+                    bookSeat(me);
+                    break;
+                case 5:
+                    showMyBookings(me);
+                    break;
+                case 6:
+                    cancelBooking(me.getPassengerId());
+                    break;
+                case 0:
+                    loggedIn = false;
+                    break;
             }
         }
     }
 
+    private void showFreeSeats() {
+        Flight f = askFlight();
+        if (f != null)
+            report().availableSeats(f);
+    }
+
+    private void showMyBookings(Passenger me) {
+        Booking[] mine = this.manager.bookingsOfPassenger(me.getPassengerId());
+        if (mine.length == 0)
+            System.out.println("You have no bookings.");
+        for (int i = 0; i < mine.length; i++)
+            System.out.println(describe(mine[i]));
+    }
+
     private void bookSeat(Passenger me) {
         report().departureBoard();
-        String flightId = in.text("Flight ID");
-        Flight f = manager.findFlight(flightId);
-        if (f != null) {
+        String flightId = this.in.text("Flight ID");
+        Flight f = this.manager.findFlight(flightId);
+        if (f != null)
             report().availableSeats(f);
-        }
-        String label = in.text("Seat (e.g. 3B)").toUpperCase();
-        Booking b = manager.bookSeat(me.getPassengerId(), flightId, label);
+        String label = this.in.text("Seat (e.g. 3B)").toUpperCase();
+        Booking b = this.manager.bookSeat(me.getPassengerId(), flightId, label);
         if (b == null) {
-            System.out.println("Error: booking rejected - " + manager.getLastError());
+            System.out.println("Error: booking rejected - " + this.manager.getLastError());
             return;
         }
         System.out.println("Booked " + b.getBookingId() + ": " + flightId + " seat " + label
-                + ", fare $" + CsvConvertible.money(b.getFare()));
+                + ", fare $" + Helper.money(b.getFare()));
     }
 }
