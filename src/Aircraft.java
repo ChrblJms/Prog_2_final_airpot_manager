@@ -28,6 +28,6 @@ public abstract class Aircraft implements CsvConvertible {
 
     public abstract int getCapacity();
 
-    // Columns: aircraftId, airlineId, model, kind, rows, seatsPerRow, cargoCapacityKg
+   
     public abstract String toCsv();
 }
